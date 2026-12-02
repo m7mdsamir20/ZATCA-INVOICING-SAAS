@@ -63,6 +63,29 @@ export interface Branch {
   postalCode: string | null;
   invoiceNumberStart: number;
   isActive: boolean;
+  /** Only in the branches list: the link with ZATCA on the current environment. */
+  zatca?: { step: ZatcaStep; certExpiresAt: string | null } | null;
+}
+
+export type ZatcaStep = 'CSID' | 'CHECKS' | 'PRODUCTION' | 'ACTIVE';
+
+/** GET /company/branches/:id/zatca — never any key, token or secret. */
+export interface ZatcaStatus {
+  env: 'sandbox' | 'simulation' | 'production';
+  step: ZatcaStep | null;
+  invoiceType: '1100' | '1000' | '0100' | null;
+  running: boolean;
+  lastError: {
+    step: ZatcaStep;
+    /** ZATCA's HTTP status; 0 = not reachable, -1 = our own failure. */
+    status: number;
+    retry: boolean;
+    messages: { code: string | null; message: string }[];
+    document?: string;
+  } | null;
+  certSerial: string | null;
+  certExpiresAt: string | null;
+  linkedAt: string | null;
 }
 
 export interface NamedRef {

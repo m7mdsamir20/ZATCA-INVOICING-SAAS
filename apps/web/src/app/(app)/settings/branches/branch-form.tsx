@@ -30,7 +30,7 @@ export function BranchForm({ branch }: { branch?: Branch }) {
   return (
     <Sheet>
       <Form action={save} submitLabel={branch ? t('common.save') : t('branches.create')} success={branch ? t('common.saved') : undefined}>
-        <Section title={t('branches.basics')} hint={t('branches.linkLater')}>
+        <Section title={t('branches.basics')}>
           <TextField name="nameAr" label={t('branches.nameAr')} required defaultValue={branch?.nameAr ?? ''} />
           <TextField name="nameEn" label={t('branches.nameEn')} required dir="ltr" defaultValue={branch?.nameEn ?? ''} />
           <TextField name="crNumber" label={t('branches.crNumber')} optional inputMode="numeric" maxLength={10} dir="ltr" defaultValue={branch?.crNumber ?? ''} />

@@ -15,7 +15,7 @@ export interface TestContext {
   close(): Promise<void>;
 }
 
-export async function createTestContext(): Promise<TestContext> {
+export async function createTestContext(env: Record<string, string> = {}): Promise<TestContext> {
   try {
     process.loadEnvFile(new URL('../../../../.env', import.meta.url));
   } catch {
@@ -24,7 +24,7 @@ export async function createTestContext(): Promise<TestContext> {
   const testUrl = process.env.TEST_DATABASE_URL;
   if (!testUrl?.includes('_test')) throw new Error('TEST_DATABASE_URL must point at a *_test database');
 
-  const config = loadConfig({ ...process.env, NODE_ENV: 'test', DATABASE_URL: testUrl, APP_ORIGIN: ORIGIN });
+  const config = loadConfig({ ...process.env, ZATCA_ENV: 'sandbox', ...env, NODE_ENV: 'test', DATABASE_URL: testUrl, APP_ORIGIN: ORIGIN });
   const app = await createApp(config);
   await app.getHttpAdapter().getInstance().ready();
   const db = createPrismaClient(testUrl);

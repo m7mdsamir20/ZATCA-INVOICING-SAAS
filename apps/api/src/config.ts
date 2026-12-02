@@ -12,9 +12,18 @@ const schema = z.object({
   DATA_ENCRYPTION_KEY: z
     .string()
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64'),
+  /** ZATCA environment new EGS units are onboarded on (docs/ZATCA.md §1). Required in production. */
+  ZATCA_ENV: z.enum(['sandbox', 'simulation', 'production']).optional(),
+  /** Overrides ZATCA's URL — tests and a local mock only; refused in production. */
+  ZATCA_BASE_URL: z.url().optional(),
 });
 
-export type AppConfig = z.infer<typeof schema> & { isProduction: boolean; cookieName: string; mfaCookieName: string };
+export type AppConfig = Omit<z.infer<typeof schema>, 'ZATCA_ENV'> & {
+  ZATCA_ENV: 'sandbox' | 'simulation' | 'production';
+  isProduction: boolean;
+  cookieName: string;
+  mfaCookieName: string;
+};
 
 /** Validates the environment once at startup — the app refuses to boot with a bad config. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -24,8 +33,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`Invalid environment: ${fields}`);
   }
   const isProduction = parsed.data.NODE_ENV === 'production';
+  if (isProduction && !parsed.data.ZATCA_ENV) throw new Error('Invalid environment: ZATCA_ENV');
+  if (isProduction && parsed.data.ZATCA_BASE_URL) throw new Error('Invalid environment: ZATCA_BASE_URL is for tests only');
   return {
     ...parsed.data,
+    ZATCA_ENV: parsed.data.ZATCA_ENV ?? 'sandbox',
     isProduction,
     // __Host- prefix: Secure, path=/, no Domain — the browser refuses it otherwise (production only).
     cookieName: isProduction ? '__Host-sid' : 'sid',

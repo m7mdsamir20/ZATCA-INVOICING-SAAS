@@ -60,6 +60,7 @@ model Tenant {
   taxRates    TaxRate[]
   bankAccount BankAccount?
   logo        CompanyLogo?
+  egsUnits    EgsUnit[]
 
   @@index([vatNumber])
 }
@@ -89,8 +90,9 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  users  UserBranch[]
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users    UserBranch[]
+  egsUnits EgsUnit[]
 
   @@index([tenantId, isActive])
 }
@@ -259,6 +261,56 @@ model TaxRate {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
   @@unique([tenantId, effectiveFrom])
+}
+
+/// A branch's e-invoicing unit (EGS) registered with ZATCA: its key, certificates and the ICV/PIH
+/// chain of every document it signs. One per branch and ZATCA environment (docs/ZATCA.md §3, §8).
+/// Secrets are AES-256-GCM encrypted with this unit's own data key (`dekEnc`, itself sealed with
+/// DATA_ENCRYPTION_KEY); they never leave the API. The OTP is never stored.
+model EgsUnit {
+  id          String @id @default(cuid())
+  tenantId    String
+  branchId    String
+  /// sandbox | simulation | production — fixed for the unit's life.
+  env         String @db.VarChar(12)
+  /// 1100 both, 1000 standard only, 0100 simplified only (CSR "title").
+  invoiceType String @db.VarChar(4)
+  /// Third part of the CSR serial number (1-…|2-…|3-<uuid>).
+  unitUuid    String @db.Char(36)
+
+  /// Onboarding progress: CSID (needs an OTP) → CHECKS → PRODUCTION → ACTIVE.
+  /// A failure keeps the step it failed at, with ZATCA's messages in lastError.
+  step         String    @default("CSID") @db.VarChar(12)
+  lastError    Json?
+  /// Set while an onboarding run holds the unit (a second run is refused).
+  runningSince DateTime?
+
+  dekEnc        String @db.VarChar(255)
+  privateKeyEnc String @db.Text
+  csrPem        String @db.Text
+
+  complianceRequestId String?   @db.VarChar(40)
+  complianceTokenEnc  String?   @db.Text
+  complianceSecretEnc String?   @db.VarChar(255)
+  productionTokenEnc  String?   @db.Text
+  productionSecretEnc String?   @db.VarChar(255)
+  certSerial          String?   @db.VarChar(80)
+  certExpiresAt       DateTime?
+  linkedAt            DateTime?
+
+  /// Last invoice counter value used (the next document takes icv + 1) and that document's hash.
+  icv BigInt @default(0)
+  pih String @default("NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==") @db.VarChar(100)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, branchId, env])
+  @@index([branchId])
+  @@index([certExpiresAt])
 }
 
 /// The company's single bank account, printed on invoices and receipts (one per company, edited in place).

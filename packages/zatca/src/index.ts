@@ -7,3 +7,5 @@ export { ksaDateTime, signInvoice, type SignedInvoice, type SignOptions } from '
 export { computeTotals, type DocumentTotals, type LineTotals, type VatBreakdown } from './totals.js';
 export type * from './types.js';
 export { buildInvoiceXml, escapeXml } from './xml.js';
+export { ZATCA_BASE_URL, ZatcaClient, ZatcaError, type CsidResult, type DocumentRequest, type DocumentResult, type ZatcaClientOptions, type ZatcaCredentials, type ZatcaMessage } from './api.js';
+export { complianceDocumentKinds, complianceInputs, runComplianceChecks, type ComplianceOutcome, type InvoiceTypeFlags } from './onboarding.js';

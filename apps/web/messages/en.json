@@ -141,6 +141,16 @@
     "logo": {
       "type": "The logo must be a PNG or JPG image.",
       "tooLarge": "The logo is larger than 512 KB."
+    },
+    "zatca": {
+      "addressIncomplete": "Complete and save the branch's national address (street, building number, district, city, postal code), then connect.",
+      "alreadyLinked": "This branch is already connected.",
+      "busy": "A connection is already running for this branch. Wait for it to finish.",
+      "branchInactive": "Activate the branch first, then connect it."
+    },
+    "otp": {
+      "invalid": "The code is 6 digits.",
+      "required": "Enter the code from the Fatoora portal."
     }
   },
   "auth": {
@@ -294,9 +304,9 @@
     "isActive": "Branch is active",
     "basics": "Branch details",
     "numbering": "Numbering",
-    "linkLater": "Connecting to ZATCA happens from the branch page once the integration milestone ships.",
     "created": "Branch added.",
-    "create": "Add branch"
+    "create": "Add branch",
+    "certExpiresAt": "Certificate expires"
   },
   "users": {
     "title": "Users",
@@ -416,5 +426,66 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this rate? It hasn’t taken effect yet.",
     "deleted": "Deleted."
+  },
+  "zatca": {
+    "title": "ZATCA connection",
+    "intro": "Each branch connects to ZATCA on its own, with its own certificate. Once connected, its invoices are sent to ZATCA automatically when approved.",
+    "env": {
+      "label": "Environment",
+      "sandbox": "Developer sandbox (test)",
+      "simulation": "Simulation",
+      "production": "Production"
+    },
+    "invoiceType": {
+      "label": "Invoice types",
+      "1100": "Standard and simplified",
+      "1000": "Standard only (businesses)",
+      "0100": "Simplified only (consumers)"
+    },
+    "otp": "One-time code (OTP)",
+    "otpHint": {
+      "sandbox": "In the developer sandbox the fixed code is 123345.",
+      "simulation": "From the Fatoora simulation portal: onboard a new unit. Valid for one hour, single use.",
+      "production": "From the Fatoora portal: onboard a new unit. Valid for one hour, single use."
+    },
+    "start": "Connect",
+    "resume": "Continue connecting",
+    "resumeHint": "The first step is done, so continuing needs no new code.",
+    "steps": {
+      "CSID": "Compliance certificate",
+      "CHECKS": "Compliance documents check",
+      "PRODUCTION": "Production certificate"
+    },
+    "stepState": {
+      "done": "Done",
+      "running": "Running",
+      "failed": "Failed",
+      "waiting": "Not started"
+    },
+    "running": "Connecting… this page updates by itself.",
+    "failed": "The “{step}” step failed.",
+    "unreachable": "ZATCA's servers could not be reached. Try again shortly.",
+    "internal": "A system error stopped the connection. Try again; if it repeats, contact support.",
+    "retryHint": "This is probably temporary: try again.",
+    "zatcaSays": "ZATCA's response",
+    "document": "Refused document: {document}",
+    "linked": "Connected",
+    "incomplete": "Not finished",
+    "linkedAt": "Connected on",
+    "certExpiresAt": "Certificate expires",
+    "certSerial": "Certificate serial number",
+    "linkedNote": "This branch is connected. Its invoices are signed with its certificate and sent to ZATCA automatically when approved.",
+    "documents": {
+      "standard": {
+        "invoice": "Tax invoice",
+        "credit": "Tax credit note",
+        "debit": "Tax debit note"
+      },
+      "simplified": {
+        "invoice": "Simplified invoice",
+        "credit": "Simplified credit note",
+        "debit": "Simplified debit note"
+      }
+    }
   }
 }

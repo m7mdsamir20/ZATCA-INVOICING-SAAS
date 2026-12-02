@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { branchSchema, type BranchInput } from '@zatca/shared';
 import type { TenantAuth } from '../auth/auth.types.js';
 import { RequirePermissions, Tenant } from '../auth/decorators.js';
@@ -6,6 +6,7 @@ import { AuditService } from '../common/audit.service.js';
 import { DatabaseService } from '../common/database.service.js';
 import { notFound } from '../common/errors.js';
 import { parse, parseId } from '../common/validate.js';
+import { CONFIG, type AppConfig } from '../config.js';
 
 const nullable = (input: BranchInput) => ({
   ...input,
@@ -25,13 +26,22 @@ const nullable = (input: BranchInput) => ({
 @RequirePermissions('settings.manage')
 export class BranchesController {
   constructor(
+    @Inject(CONFIG) private readonly config: AppConfig,
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
   ) {}
 
+  /** With each branch's ZATCA link on the current environment (step + certificate expiry only). */
   @Get()
-  list(@Tenant() auth: TenantAuth) {
-    return this.db.tenant(auth.tenantId).branch.findMany({ orderBy: { createdAt: 'asc' } });
+  async list(@Tenant() auth: TenantAuth) {
+    const branches = await this.db.tenant(auth.tenantId).branch.findMany({
+      orderBy: { createdAt: 'asc' },
+      include: { egsUnits: { where: { env: this.config.ZATCA_ENV }, select: { step: true, certExpiresAt: true } } },
+    });
+    return branches.map(({ egsUnits, ...branch }) => ({
+      ...branch,
+      zatca: egsUnits[0] ? { step: egsUnits[0].step, certExpiresAt: egsUnits[0].certExpiresAt } : null,
+    }));
   }
 
   @Get(':id')

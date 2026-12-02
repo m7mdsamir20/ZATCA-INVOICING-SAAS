@@ -9,22 +9,40 @@ const name = (cn: string) =>
     set(seq(oid('2.5.4.3'), printable(cn))),
   );
 
+export interface IssueOptions {
+  /** The key that signs the certificate (the "CA"). */
+  issuerKey: KeyObject;
+  /** SubjectPublicKeyInfo DER of the certified key; defaults to the issuer's own (self-signed). */
+  subjectPublicKey?: Buffer;
+  serial?: bigint;
+  notAfter?: Date;
+}
+
 /**
- * A self-signed secp256k1 certificate shaped like a ZATCA CSID (DC=local, DC=test, CN=…), for tests
- * only: lets signing run without ZATCA and without the SDK's dummy certificate. Never used in the app.
+ * A secp256k1 certificate shaped like a ZATCA CSID (issuer DC=local, DC=test, CN=…), for tests
+ * only: lets signing and onboarding run without ZATCA. Never used by the app.
  */
-export function selfSignedCertificate(privateKey: KeyObject, serial = 0x1122334455667788n): string {
-  const spki = createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
-  const serialBytes = Buffer.from(serial.toString(16).padStart(16, '0'), 'hex');
+export function issueTestCertificate(options: IssueOptions): string {
+  const spki = options.subjectPublicKey ?? createPublicKey(options.issuerKey).export({ type: 'spki', format: 'der' });
+  const serial = options.serial ?? 0x1122334455667788n;
+  // Minimal DER INTEGER: no leading zero bytes, one 0x00 if the high bit is set.
+  let hex = serial.toString(16);
+  if (hex.length % 2) hex = `0${hex}`;
+  const serialBytes = Buffer.from(Number.parseInt(hex.slice(0, 2), 16) & 0x80 ? `00${hex}` : hex, 'hex');
   const alg = seq(oid('1.2.840.10045.4.3.2'));
   const tbs = seq(
     ctx(0, tlv(0x02, Buffer.from([2]))),
     tlv(0x02, serialBytes),
     alg,
     name('TEST-ZATCA-CA'),
-    seq(utcTime(new Date('2025-01-01T00:00:00Z')), utcTime(new Date('2035-01-01T00:00:00Z'))),
+    seq(utcTime(new Date('2025-01-01T00:00:00Z')), utcTime(options.notAfter ?? new Date('2035-01-01T00:00:00Z'))),
     seq(set(seq(oid('2.5.4.6'), printable('SA'))), set(seq(oid('2.5.4.3'), utf8('TST-EGS-UNIT')))),
     spki,
   );
-  return seq(tbs, alg, bitString(sign('sha256', tbs, privateKey))).toString('base64');
+  return seq(tbs, alg, bitString(sign('sha256', tbs, options.issuerKey))).toString('base64');
+}
+
+/** A self-signed test certificate for `privateKey`. */
+export function selfSignedCertificate(privateKey: KeyObject, serial?: bigint): string {
+  return issueTestCertificate({ issuerKey: privateKey, ...(serial ? { serial } : {}) });
 }

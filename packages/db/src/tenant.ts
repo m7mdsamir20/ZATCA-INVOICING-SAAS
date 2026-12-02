@@ -13,6 +13,7 @@ export const TENANT_MODELS = new Set<string>([
   'TaxRate',
   'BankAccount',
   'CompanyLogo',
+  'EgsUnit',
   'AuditLog',
 ]);
 

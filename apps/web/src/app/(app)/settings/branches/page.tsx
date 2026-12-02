@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { EmptyState, LinkButton, Sheet, Stamp, Table, Td, Th } from '@/components/ui';
 import { apiGet } from '@/lib/api.server';
-import { localName } from '@/lib/format';
+import { formatDate, localName } from '@/lib/format';
 import { requireCompanyUser } from '@/lib/guards';
 import type { Branch } from '@/lib/types';
 
@@ -38,6 +38,7 @@ export default async function BranchesPage() {
               <Th>{t('branches.city')}</Th>
               <Th num>{t('branches.invoiceNumberStart')}</Th>
               <Th>{t('branches.zatca')}</Th>
+              <Th num>{t('branches.certExpiresAt')}</Th>
               <Th>{t('users.status')}</Th>
             </tr>
           </thead>
@@ -52,8 +53,15 @@ export default async function BranchesPage() {
                 <Td>{locale === 'ar' ? b.city : (b.cityEn ?? b.city)}</Td>
                 <Td num>{b.invoiceNumberStart}</Td>
                 <Td>
-                  <Stamp tone="draft">{t('branches.notLinked')}</Stamp>
+                  {!b.zatca ? (
+                    <Stamp tone="draft">{t('branches.notLinked')}</Stamp>
+                  ) : b.zatca.step === 'ACTIVE' ? (
+                    <Stamp tone="ok">{t('zatca.linked')}</Stamp>
+                  ) : (
+                    <Stamp tone="pending">{t('zatca.incomplete')}</Stamp>
+                  )}
                 </Td>
+                <Td num>{formatDate(b.zatca?.certExpiresAt, locale)}</Td>
                 <Td>
                   <Stamp tone={b.isActive ? 'ok' : 'draft'}>{t(b.isActive ? 'status.branchActive' : 'status.branchInactive')}</Stamp>
                 </Td>

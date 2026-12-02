@@ -21,6 +21,8 @@ import { UsersController } from './company/users.controller.js';
 import { CONFIG, type AppConfig } from './config.js';
 import { CompaniesController } from './platform/companies.controller.js';
 import { CompaniesService } from './platform/companies.service.js';
+import { OnboardingService } from './zatca/onboarding.service.js';
+import { ZatcaController } from './zatca/zatca.controller.js';
 
 @Controller('health')
 class HealthController {
@@ -47,6 +49,7 @@ export class AppModule {
         TaxRatesController,
         RolesController,
         UsersController,
+        ZatcaController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -58,6 +61,7 @@ export class AppModule {
         ThrottleService,
         SecretBox,
         CompaniesService,
+        OnboardingService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
       ],

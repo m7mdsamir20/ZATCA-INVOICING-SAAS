@@ -231,3 +231,24 @@ export const idSchema = z.string().regex(/^[a-z0-9]{10,40}$/);
 
 /** Company logo (printed on invoices): PNG or JPEG, at most this many bytes. */
 export const LOGO_MAX_BYTES = 512 * 1024;
+
+// ---------------------------------------------------------------- ZATCA onboarding
+
+/** 1100 standard + simplified, 1000 standard (B2B) only, 0100 simplified (B2C) only. */
+export const zatcaInvoiceTypes = ['1100', '1000', '0100'] as const;
+export type ZatcaInvoiceType = (typeof zatcaInvoiceTypes)[number];
+
+/**
+ * Starts or resumes the link of a branch with ZATCA. The OTP (6 digits, from the Fatoora portal,
+ * valid one hour, single use) is needed only for the first step and is never stored.
+ */
+export const zatcaOnboardSchema = z.object({
+  invoiceType: z.enum(zatcaInvoiceTypes),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'otp.invalid')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+});
+export type ZatcaOnboardInput = z.infer<typeof zatcaOnboardSchema>;

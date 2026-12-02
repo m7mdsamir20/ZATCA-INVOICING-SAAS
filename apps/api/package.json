@@ -20,6 +20,7 @@
     "@nestjs/platform-fastify": "^12.6.3",
     "@zatca/db": "workspace:*",
     "@zatca/shared": "workspace:*",
+    "@zatca/zatca": "workspace:*",
     "argon2": "^0.45.2",
     "fastify": "5.12.8",
     "qrcode": "^1.5.4",
