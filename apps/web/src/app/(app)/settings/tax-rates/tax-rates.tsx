@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ActionButton } from '@/components/action-button';
 import { Form, TextField } from '@/components/form';
-import { SidePanel } from '@/components/side-panel';
+import { Modal } from '@/components/modal';
 import { Button, Section, Sheet, Stamp, Table, Td, Th, type Tone } from '@/components/ui';
 import { api } from '@/lib/api.client';
 import { formatDate } from '@/lib/format';
@@ -72,9 +72,9 @@ export function TaxRates({ rates }: { rates: TaxRate[] }) {
         </tbody>
       </Table>
 
-      <SidePanel open={adding} onOpenChangeAction={setAdding} title={t('new')} description={t('formHint')}>
+      <Modal open={adding} onOpenChangeAction={setAdding} title={t('new')} description={t('formHint')}>
         {adding && <TaxRateForm onSavedAction={() => setAdding(false)} />}
-      </SidePanel>
+      </Modal>
     </Sheet>
   );
 }

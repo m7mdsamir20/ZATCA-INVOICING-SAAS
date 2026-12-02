@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CheckboxField, Form, TextField } from '@/components/form';
-import { SidePanel } from '@/components/side-panel';
+import { Modal } from '@/components/modal';
 import { Button, EmptyState, Section, Sheet, Stamp, Table, Td, Th } from '@/components/ui';
 import { api } from '@/lib/api.client';
 import type { BankAccount } from '@/lib/types';
@@ -13,7 +13,7 @@ import type { BankAccount } from '@/lib/types';
 /** "SA0380000000608010167519" → "SA03 8000 0000 6080 1016 7519" for reading. */
 const groupIban = (iban: string) => iban.replace(/(.{4})(?=.)/g, '$1 ');
 
-/** Table of the company's bank accounts; adding and editing happen in a side panel. */
+/** Table of the company bank accounts; adding and editing happen in a modal. */
 export function BankAccounts({ accounts }: { accounts: BankAccount[] }) {
   const t = useTranslations('bankAccounts');
   const tc = useTranslations('common');
@@ -75,13 +75,13 @@ export function BankAccounts({ accounts }: { accounts: BankAccount[] }) {
         </Table>
       )}
 
-      <SidePanel
+      <Modal
         open={editing !== undefined}
         onOpenChangeAction={(open) => !open && setEditing(undefined)}
         title={editing ? t('edit') : t('new')}
       >
         {editing !== undefined && <BankAccountForm account={editing} onSavedAction={() => setEditing(undefined)} />}
-      </SidePanel>
+      </Modal>
     </Sheet>
   );
 }

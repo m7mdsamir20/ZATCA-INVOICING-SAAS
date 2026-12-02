@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 /**
- * A panel that slides in from the end side over the page (UI_PLAN: "جدول + لوحة جانبية"), for
- * short add/edit forms that don't deserve their own page. Focus is trapped and Esc closes it.
+ * A centered dialog over the page for short add/edit forms that don't deserve their own page
+ * (user's choice 2026-12-02: a modal, not a side drawer). Focus is trapped and Esc closes it.
  */
-export function SidePanel({
+export function Modal({
   open,
   onOpenChangeAction,
   title,
@@ -26,9 +26,9 @@ export function SidePanel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChangeAction}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <Dialog.Content
-          className="fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col border-s border-rule bg-sheet shadow-xl outline-none"
+          className="fixed start-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-y-1/2 flex-col rounded-lg border border-rule bg-sheet shadow-xl outline-none ltr:-translate-x-1/2 rtl:translate-x-1/2"
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3">
@@ -38,7 +38,7 @@ export function SidePanel({
             </Dialog.Close>
           </div>
           {description && <Dialog.Description className="px-5 pt-4 text-xs leading-relaxed text-muted">{description}</Dialog.Description>}
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <div className="min-h-0 overflow-y-auto">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
