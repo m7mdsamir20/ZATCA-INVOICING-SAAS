@@ -6,10 +6,19 @@ import { useErrorText } from '@/components/form';
 import { Button } from '@/components/ui';
 import { api, ApiRequestError } from '@/lib/api.client';
 
-/** Only same-site relative paths are honoured after login (no open redirect). */
+/**
+ * Only same-origin destinations are honoured after login (no open redirect). The value is parsed
+ * with the browser's own URL parser, so tricks like "/\t/evil.example" can't slip past a prefix check.
+ */
 function safeNext(): string {
-  const next = new URLSearchParams(window.location.search).get('next');
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+  const raw = new URLSearchParams(window.location.search).get('next');
+  if (!raw) return '/';
+  try {
+    const url = new URL(raw, window.location.origin);
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '/';
+  } catch {
+    return '/';
+  }
 }
 
 const inputClass = 'block h-10 w-full rounded-md border border-rule-strong bg-sheet px-3 text-sm aria-[invalid=true]:border-st-bad';

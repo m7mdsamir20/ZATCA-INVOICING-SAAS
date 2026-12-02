@@ -319,13 +319,7 @@
     }
   },
   "authPanel": {
-    "kicker": "E-invoicing platform",
-    "title": "Invoices compliant with ZATCA Phase 2",
-    "lead": "Issue invoices and notes in one place; they go to ZATCA automatically on approval.",
-    "point1": "Direct Fatoora integration for every branch with its own certificate",
-    "point2": "Standard and simplified invoices, credit and debit notes",
-    "point3": "Permissions per user by role and branch",
-    "point4": "Bilingual Arabic and English invoices with QR code",
-    "footer": "Each company’s data is fully isolated from every other company."
+    "title": "Welcome back",
+    "lead": "Your invoices and customers, together in one clear place."
   }
 }
