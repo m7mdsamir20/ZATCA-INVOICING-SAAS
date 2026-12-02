@@ -15,7 +15,9 @@ function safeNext(): string {
   if (!raw) return '/';
   try {
     const url = new URL(raw, window.location.origin);
-    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '/';
+    // Return the absolute, validated URL: re-serialising a path like "//evil.example" would
+    // turn it back into a protocol-relative (cross-origin) link.
+    return url.origin === window.location.origin ? url.href : '/';
   } catch {
     return '/';
   }
