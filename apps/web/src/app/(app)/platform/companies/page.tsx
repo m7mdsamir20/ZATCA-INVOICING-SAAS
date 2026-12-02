@@ -35,10 +35,10 @@ export default async function CompaniesPage() {
             <thead>
               <tr>
                 <Th>{t('name')}</Th>
-                <Th>{t('vatNumber')}</Th>
-                <Th className="text-center">{t('branches')}</Th>
-                <Th className="text-center">{t('users')}</Th>
-                <Th>{t('subscriptionEnd')}</Th>
+                <Th num>{t('vatNumber')}</Th>
+                <Th num>{t('branches')}</Th>
+                <Th num>{t('users')}</Th>
+                <Th num>{t('subscriptionEnd')}</Th>
                 <Th>{t('status')}</Th>
               </tr>
             </thead>
@@ -50,12 +50,12 @@ export default async function CompaniesPage() {
                       {locale === 'ar' ? c.nameAr : c.nameEn}
                     </Link>
                   </Td>
-                  <Td className="num" >
+                  <Td num>
                     <span dir="ltr">{c.vatNumber}</span>
                   </Td>
-                  <Td className="text-center">{c.branchCount}</Td>
-                  <Td className="text-center">{c.userCount}</Td>
-                  <Td>{formatDate(c.subscriptionEnd, locale)}</Td>
+                  <Td num>{c.branchCount}</Td>
+                  <Td num>{c.userCount}</Td>
+                  <Td num>{formatDate(c.subscriptionEnd, locale)}</Td>
                   <Td>
                     <CompanyStatus status={c.status} subscriptionEnd={c.subscriptionEnd} />
                   </Td>

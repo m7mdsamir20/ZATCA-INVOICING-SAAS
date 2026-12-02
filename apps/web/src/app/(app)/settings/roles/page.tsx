@@ -30,7 +30,7 @@ export default async function RolesPage() {
           <tr>
             <Th>{t('roles.name')}</Th>
             <Th>{t('roles.permissions')}</Th>
-            <Th className="text-center">{t('roles.users')}</Th>
+            <Th num>{t('roles.users')}</Th>
           </tr>
         </thead>
         <tbody>
@@ -49,7 +49,7 @@ export default async function RolesPage() {
                 )}
               </Td>
               <Td className="max-w-[36rem] text-xs text-muted">{r.permissions.map((p) => t(`permissions.${p}`)).join(separator)}</Td>
-              <Td className="text-center">{r.userCount}</Td>
+              <Td num>{r.userCount}</Td>
             </tr>
           ))}
         </tbody>

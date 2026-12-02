@@ -36,7 +36,7 @@ export default async function BranchesPage() {
             <tr>
               <Th>{t('branches.name')}</Th>
               <Th>{t('branches.city')}</Th>
-              <Th>{t('branches.invoiceNumberStart')}</Th>
+              <Th num>{t('branches.invoiceNumberStart')}</Th>
               <Th>{t('branches.zatca')}</Th>
               <Th>{t('users.status')}</Th>
             </tr>
@@ -50,7 +50,7 @@ export default async function BranchesPage() {
                   </Link>
                 </Td>
                 <Td>{locale === 'ar' ? b.city : (b.cityEn ?? b.city)}</Td>
-                <Td className="num">{b.invoiceNumberStart}</Td>
+                <Td num>{b.invoiceNumberStart}</Td>
                 <Td>
                   <Stamp tone="draft">{t('branches.notLinked')}</Stamp>
                 </Td>

@@ -108,16 +108,26 @@ export function Table({ children }: { children: ReactNode }) {
   );
 }
 
-export function Th({ children, className }: { children?: ReactNode; className?: string }) {
+type CellProps = {
+  children?: ReactNode;
+  className?: string;
+  /** Numeric column (counts, amounts, dates, VAT numbers): centred in both languages, tabular digits. */
+  num?: boolean;
+};
+
+export function Th({ children, className, num }: CellProps) {
   return (
-    <th scope="col" className={cx('border-b border-rule-strong bg-paper/60 px-4 py-2.5 text-start text-xs font-semibold text-muted', className)}>
+    <th
+      scope="col"
+      className={cx('border-b border-rule-strong bg-paper/60 px-4 py-2.5 text-xs font-semibold text-muted', num ? 'text-center' : 'text-start', className)}
+    >
       {children}
     </th>
   );
 }
 
-export function Td({ children, className }: { children?: ReactNode; className?: string }) {
-  return <td className={cx('border-b border-rule px-4 py-3 align-middle', className)}>{children}</td>;
+export function Td({ children, className, num }: CellProps) {
+  return <td className={cx('border-b border-rule px-4 py-3 align-middle', num && 'num text-center', className)}>{children}</td>;
 }
 
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {

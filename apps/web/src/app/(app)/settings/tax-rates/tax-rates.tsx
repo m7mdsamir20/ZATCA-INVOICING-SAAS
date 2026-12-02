@@ -39,8 +39,8 @@ export function TaxRates({ rates }: { rates: TaxRate[] }) {
       <Table>
         <thead>
           <tr>
-            <Th>{t('ratePercent')}</Th>
-            <Th>{t('effectiveFrom')}</Th>
+            <Th num>{t('ratePercent')}</Th>
+            <Th num>{t('effectiveFrom')}</Th>
             <Th>{t('state')}</Th>
             <Th />
           </tr>
@@ -48,8 +48,8 @@ export function TaxRates({ rates }: { rates: TaxRate[] }) {
         <tbody>
           {rates.map((rate) => (
             <tr key={rate.id} className="hover:bg-paper/70">
-              <Td className="num font-medium">{showRate(rate.ratePercent)}%</Td>
-              <Td>{formatDate(rate.effectiveFrom, locale)}</Td>
+              <Td num className="font-medium">{showRate(rate.ratePercent)}%</Td>
+              <Td num>{formatDate(rate.effectiveFrom, locale)}</Td>
               <Td>
                 <Stamp tone={TONE[rate.state]}>{t(rate.state)}</Stamp>
               </Td>

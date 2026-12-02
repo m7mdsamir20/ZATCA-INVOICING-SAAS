@@ -65,7 +65,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                 <Th>{t('users.username')}</Th>
                 <Th>{t('users.email')}</Th>
                 <Th>{t('users.status')}</Th>
-                <Th>{t('users.lastLogin')}</Th>
+                <Th num>{t('users.lastLogin')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -79,7 +79,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                   <Td>
                     <Stamp tone={m.status === 'ACTIVE' ? 'ok' : 'bad'}>{t(`status.${m.status}`)}</Stamp>
                   </Td>
-                  <Td>{m.lastLoginAt ? formatDateTime(m.lastLoginAt, locale) : t('common.never')}</Td>
+                  <Td num>{m.lastLoginAt ? formatDateTime(m.lastLoginAt, locale) : t('common.never')}</Td>
                 </tr>
               ))}
             </tbody>

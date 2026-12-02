@@ -35,7 +35,7 @@ export default async function UsersPage() {
             <Th>{t('users.role')}</Th>
             <Th>{t('users.branches')}</Th>
             <Th>{t('users.status')}</Th>
-            <Th>{t('users.lastLogin')}</Th>
+            <Th num>{t('users.lastLogin')}</Th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +62,7 @@ export default async function UsersPage() {
               <Td>
                 <Stamp tone={userTone(u.status)}>{t(`status.${u.status}`)}</Stamp>
               </Td>
-              <Td className="text-xs">{u.lastLoginAt ? formatDateTime(u.lastLoginAt, locale) : t('common.never')}</Td>
+              <Td num className="text-xs">{u.lastLoginAt ? formatDateTime(u.lastLoginAt, locale) : t('common.never')}</Td>
             </tr>
           ))}
         </tbody>
