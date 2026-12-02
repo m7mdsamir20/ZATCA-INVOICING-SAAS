@@ -137,6 +137,10 @@
     },
     "mfa": {
       "invalid": "That code is wrong or was already used."
+    },
+    "logo": {
+      "type": "The logo must be a PNG or JPG image.",
+      "tooLarge": "The logo is larger than 512 KB."
     }
   },
   "auth": {
@@ -251,7 +255,17 @@
     "website": "Website",
     "phase1StartDate": "Phase 1 start",
     "phase2StartDate": "Phase 2 (integration) start",
-    "subscriptionPeriod": "{start} to {end}"
+    "subscriptionPeriod": "{start} to {end}",
+    "logo": "Logo",
+    "logoHint": "Shown on printed invoices and their PDF. A PNG or JPG image up to 512 KB, ideally on a white or transparent background.",
+    "logoAlt": "Company logo",
+    "logoNone": "No logo",
+    "logoUpload": "Upload logo",
+    "logoReplace": "Change logo",
+    "logoUploading": "Uploading…",
+    "logoRemove": "Remove logo",
+    "logoRemoved": "Removed",
+    "logoRemoveConfirm": "Remove the logo? It will no longer appear on printed invoices."
   },
   "address": {
     "city": "City",

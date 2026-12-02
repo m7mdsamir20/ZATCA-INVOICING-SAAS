@@ -59,6 +59,7 @@ model Tenant {
   users       User[]
   taxRates    TaxRate[]
   bankAccount BankAccount?
+  logo        CompanyLogo?
 
   @@index([vatNumber])
 }
@@ -268,6 +269,21 @@ model BankAccount {
   accountName   String  @db.VarChar(120)
   iban          String  @db.VarChar(34)
   accountNumber String? @db.VarChar(40)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+}
+
+/// The company logo printed on invoices: one per company, PNG or JPEG, at most 512 KB. Kept in the
+/// database (not on disk) so it is tenant-scoped, backed up with the data and never served as a file.
+model CompanyLogo {
+  id       String @id @default(cuid())
+  tenantId String @unique
+  /// image/png | image/jpeg, decided from the file's own bytes, never from the upload's claim.
+  mimeType String @db.VarChar(20)
+  data     Bytes  @db.MediumBlob
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

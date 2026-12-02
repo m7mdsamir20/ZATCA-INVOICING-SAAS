@@ -26,3 +26,6 @@ Thumbs.db
 
 playwright-report/
 test-results/
+
+# ZATCA SDK (downloaded from zatca.gov.sa; not redistributed)
+docker/zatca-sdk/download/

@@ -18,7 +18,7 @@ export class ProfileController {
   /** Any company user may read the profile (needed for printing and headers). */
   @Get()
   async get(@Tenant() auth: TenantAuth) {
-    return this.db.tenant(auth.tenantId).tenant.findUniqueOrThrow({
+    const { logo, ...profile } = await this.db.tenant(auth.tenantId).tenant.findUniqueOrThrow({
       where: { id: auth.tenantId },
       select: {
         nameAr: true,
@@ -43,8 +43,11 @@ export class ProfileController {
         status: true,
         subscriptionStart: true,
         subscriptionEnd: true,
+        logo: { select: { updatedAt: true } },
       },
     });
+    // When the logo last changed (null = none): the page uses it to show and refresh the image.
+    return { ...profile, logoUpdatedAt: logo?.updatedAt ?? null };
   }
 
   /** The VAT number is set by the platform and is not editable here (it is bound to ZATCA certificates). */

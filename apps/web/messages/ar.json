@@ -137,6 +137,10 @@
     },
     "mfa": {
       "invalid": "الرمز غير صحيح أو استُخدم من قبل."
+    },
+    "logo": {
+      "type": "الشعار لازم يكون صورة PNG أو JPG.",
+      "tooLarge": "حجم الشعار أكبر من 512 كيلوبايت."
     }
   },
   "auth": {
@@ -251,7 +255,17 @@
     "website": "الموقع الإلكتروني",
     "phase1StartDate": "بداية المرحلة الأولى",
     "phase2StartDate": "بداية المرحلة الثانية (الربط)",
-    "subscriptionPeriod": "من {start} إلى {end}"
+    "subscriptionPeriod": "من {start} إلى {end}",
+    "logo": "الشعار",
+    "logoHint": "يظهر في الفاتورة المطبوعة وملف الـ PDF. صورة PNG أو JPG حجمها لحد 512 كيلوبايت، ويُفضَّل خلفية بيضاء أو شفافة.",
+    "logoAlt": "شعار الشركة",
+    "logoNone": "لا يوجد شعار",
+    "logoUpload": "رفع الشعار",
+    "logoReplace": "تغيير الشعار",
+    "logoUploading": "جارٍ الرفع…",
+    "logoRemove": "إزالة الشعار",
+    "logoRemoved": "تمت الإزالة",
+    "logoRemoveConfirm": "إزالة الشعار؟ لن يظهر في الفواتير المطبوعة بعد ذلك."
   },
   "address": {
     "city": "المدينة",

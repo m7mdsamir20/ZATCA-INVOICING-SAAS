@@ -8,6 +8,7 @@ import { Detail, Section, Sheet } from '@/components/ui';
 import { api } from '@/lib/api.client';
 import { formatDate, isoDate } from '@/lib/format';
 import type { CompanyProfile } from '@/lib/types';
+import { LogoSection } from './logo-section';
 
 const FIELDS = ['nameAr', 'nameEn', 'crNumber', 'otherId', 'phone', 'email', 'website', 'phase1StartDate', 'phase2StartDate', ...ADDRESS_FIELDS] as const;
 
@@ -23,6 +24,8 @@ export function ProfileForm({ profile }: { profile: CompanyProfile }) {
 
   return (
     <Sheet>
+      {/* Saved on its own (upload / remove), not with the form below. */}
+      <LogoSection updatedAt={profile.logoUpdatedAt} />
       <Form action={save} success={t('common.saved')}>
         <Section title={t('profile.identity')}>
           <TextField name="nameAr" label={t('profile.nameAr')} required defaultValue={profile.nameAr} />

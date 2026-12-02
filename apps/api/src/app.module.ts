@@ -12,6 +12,7 @@ import { DatabaseService } from './common/database.service.js';
 import { SecretBox } from './common/secret-box.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
 import { BankAccountController } from './company/bank-account.controller.js';
+import { LogoController } from './company/logo.controller.js';
 import { BranchesController } from './company/branches.controller.js';
 import { ProfileController } from './company/profile.controller.js';
 import { RolesController } from './company/roles.controller.js';
@@ -42,6 +43,7 @@ export class AppModule {
         ProfileController,
         BranchesController,
         BankAccountController,
+        LogoController,
         TaxRatesController,
         RolesController,
         UsersController,

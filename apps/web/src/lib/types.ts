@@ -43,6 +43,8 @@ export interface CompanyProfile {
   phase2StartDate: string | null;
   subscriptionStart: string | null;
   subscriptionEnd: string | null;
+  /** null = no logo uploaded. */
+  logoUpdatedAt: string | null;
 }
 
 export interface Branch {

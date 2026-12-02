@@ -228,3 +228,6 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 /** Generic id param — cuid-like ids are lowercase alphanumerics. */
 export const idSchema = z.string().regex(/^[a-z0-9]{10,40}$/);
+
+/** Company logo (printed on invoices): PNG or JPEG, at most this many bytes. */
+export const LOGO_MAX_BYTES = 512 * 1024;
