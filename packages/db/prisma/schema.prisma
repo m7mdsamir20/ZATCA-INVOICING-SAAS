@@ -1,0 +1,253 @@
+// ZATCA Invoicing SaaS — database schema (MariaDB via Prisma 7).
+//
+// Rules (see CLAUDE.md §3):
+//   * Every tenant-owned model has `tenantId` and an index that starts with it.
+//   * Application code never uses the raw client: it goes through `forTenant()` in src/tenant.ts,
+//     which injects `tenantId` into every query. Add each new tenant model to TENANT_MODELS there.
+//   * Money / rates are Decimal — never Float.
+//   * Status columns are plain strings validated by Zod/TS unions (keeps migrations simple).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+/// A customer company on the platform — the hard isolation boundary.
+model Tenant {
+  id        String @id @default(cuid())
+  nameAr    String @db.VarChar(200)
+  nameEn    String @db.VarChar(200)
+  /// 15 digits, starts and ends with 3. Not unique: VAT-group members share one number.
+  vatNumber String @db.VarChar(15)
+  crNumber  String @db.VarChar(10)
+  otherId   String? @db.VarChar(40)
+  phone     String? @db.VarChar(30)
+  email     String? @db.VarChar(190)
+  website   String? @db.VarChar(190)
+
+  // National address
+  city           String? @db.VarChar(80)
+  cityEn         String? @db.VarChar(80)
+  region         String? @db.VarChar(80)
+  regionEn       String? @db.VarChar(80)
+  district       String? @db.VarChar(80)
+  street         String? @db.VarChar(120)
+  streetEn       String? @db.VarChar(120)
+  buildingNumber String? @db.VarChar(4)
+  postalCode     String? @db.VarChar(5)
+
+  phase1StartDate DateTime? @db.Date
+  phase2StartDate DateTime? @db.Date
+
+  /// ACTIVE | SUSPENDED
+  status            String   @default("ACTIVE") @db.VarChar(20)
+  subscriptionStart DateTime @db.Date
+  subscriptionEnd   DateTime @db.Date
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches     Branch[]
+  roles        Role[]
+  users        User[]
+  taxRates     TaxRate[]
+  bankAccounts BankAccount[]
+
+  @@index([vatNumber])
+}
+
+/// A branch of a company. In M3 each branch becomes its own ZATCA EGS unit.
+model Branch {
+  id       String  @id @default(cuid())
+  tenantId String
+  nameAr   String  @db.VarChar(120)
+  nameEn   String  @db.VarChar(120)
+  crNumber String? @db.VarChar(10)
+
+  city           String  @db.VarChar(80)
+  cityEn         String? @db.VarChar(80)
+  region         String? @db.VarChar(80)
+  regionEn       String? @db.VarChar(80)
+  district       String? @db.VarChar(80)
+  street         String? @db.VarChar(120)
+  streetEn       String? @db.VarChar(120)
+  buildingNumber String? @db.VarChar(4)
+  postalCode     String? @db.VarChar(5)
+
+  /// First visible invoice number for this branch (lets a company continue its APEX numbering).
+  invoiceNumberStart Int     @default(1)
+  isActive           Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  users  UserBranch[]
+
+  @@index([tenantId, isActive])
+}
+
+model Role {
+  id       String  @id @default(cuid())
+  tenantId String
+  /// Preset key (owner, reviewer, ...) or null for roles the manager created.
+  key      String? @db.VarChar(40)
+  nameAr   String  @db.VarChar(80)
+  nameEn   String  @db.VarChar(80)
+  /// System roles (the owner) cannot be edited or deleted.
+  isSystem Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  permissions RolePermission[]
+  users       User[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+model RolePermission {
+  tenantId   String
+  roleId     String
+  permission String @db.VarChar(60)
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
+  @@index([tenantId])
+}
+
+model User {
+  id              String  @id @default(cuid())
+  /// null only for platform administrators.
+  tenantId        String?
+  isPlatformAdmin Boolean @default(false)
+  roleId          String?
+
+  name     String  @db.VarChar(120)
+  username String  @unique @db.VarChar(40)
+  email    String  @unique @db.VarChar(190)
+  phone    String? @db.VarChar(20)
+  /// Argon2id hash. null until the user sets a password from the invite link.
+  passwordHash String? @db.VarChar(255)
+  /// INVITED | ACTIVE | DISABLED
+  status   String  @default("INVITED") @db.VarChar(20)
+  locale   String  @default("ar") @db.VarChar(5)
+
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  role     Role?        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  branches UserBranch[]
+  sessions Session[]
+  tokens   AuthToken[]
+
+  @@index([tenantId, status])
+  @@index([roleId])
+}
+
+model UserBranch {
+  tenantId String
+  userId   String
+  branchId String
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([tenantId])
+  @@index([branchId])
+}
+
+/// Server-side session. `id` is the SHA-256 of the cookie token — the token itself is never stored.
+model Session {
+  id         String   @id @db.Char(64)
+  userId     String
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  ip         String?  @db.VarChar(45)
+  userAgent  String?  @db.VarChar(255)
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// One-time tokens for invitations and password resets (stored hashed).
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.Char(64)
+  /// INVITE | RESET
+  purpose   String    @db.VarChar(20)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// VAT rates are data, not code: a new rate is a new row with its own effective date.
+model TaxRate {
+  id            String   @id @default(cuid())
+  tenantId      String
+  ratePercent   Decimal  @db.Decimal(5, 2)
+  effectiveFrom DateTime @db.Date
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, effectiveFrom])
+}
+
+model BankAccount {
+  id            String  @id @default(cuid())
+  tenantId      String
+  bankName      String  @db.VarChar(120)
+  accountName   String  @db.VarChar(120)
+  iban          String  @db.VarChar(34)
+  accountNumber String? @db.VarChar(40)
+  isActive      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, isActive])
+}
+
+/// Append-only. The app user may INSERT/SELECT here; updates/deletes are blocked by a trigger.
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String?
+  actorId    String?
+  action     String   @db.VarChar(80)
+  entityType String?  @db.VarChar(60)
+  entityId   String?  @db.VarChar(40)
+  meta       Json?
+  ip         String?  @db.VarChar(45)
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([actorId])
+}

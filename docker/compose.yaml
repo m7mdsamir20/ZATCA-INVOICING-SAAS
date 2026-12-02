@@ -1,0 +1,46 @@
+# Local development infrastructure. Run from the repo root: `pnpm infra:up`
+# Secrets come from the root .env (never committed).
+name: zatca-invoicing
+
+services:
+  mariadb:
+    image: mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set in .env}
+      MARIADB_APP_PASSWORD: ${MARIADB_APP_PASSWORD:?set in .env}
+      MARIADB_MIGRATOR_PASSWORD: ${MARIADB_MIGRATOR_PASSWORD:?set in .env}
+      MARIADB_DATABASE: zatca
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./mariadb/init.sh:/docker-entrypoint-initdb.d/01-users.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis-data:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  mariadb-data:
+  redis-data:

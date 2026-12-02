@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependencies allowed to run install/build scripts (pnpm blocks them by default).
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  argon2: true
+  esbuild: true
+  sharp: true
+  '@parcel/watcher': true
+  unrs-resolver: true
