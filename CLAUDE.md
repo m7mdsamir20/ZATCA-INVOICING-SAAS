@@ -39,13 +39,14 @@
 | M0 — خطة الشاشات (`docs/UI_PLAN.md`) | ✅ اتعتمدت 2026-12-02 (لا Excel، رصيد العميل + طباعة سند القبض + ملخص الضريبة، الاعتماد بالصلاحية بس، الإشعارات على المقبولة بس، المرتجع = إشعار دائن بنوع "مرتجع" — الطريقة 2) |
 | M0 — شكل الطباعة | ⏳ المستخدم هيبعت شكل الفاتورة المطلوب (صورة/PDF) |
 | M1 — الأساس | 🔨 شغّال: monorepo + Docker + MariaDB/Prisma + عزل الشركات + auth/sessions + RBAC + API الشركات/الفروع/المستخدمين/الأدوار/الحساب البنكي (واحد للشركة)/نسب الضريبة (46 تيست API + 7 shared) + الواجهة (دخول، حسابي، القائمة، الإعدادات بـ 6 تبويبات + شعار الشركة، الشركات) + CI. **مفيش إيميلات**: كلمات المرور بيحطها المدير (2026-12-02). **المراجعة الأمنية لـ M1 اتعملت** (`SECURITY.md`، 2026-12-02، 90/100): H1/H2 (ما حدش يدّي أو ياخد أكتر من اللي عنده)، **2FA (TOTP) إجباري لمدير المنصة** (H3)، القفل على (الحساب + الجهاز) بدل الحساب كله (M1)، IP العميل لصفحات السيرفر (M2)، "لازم تغيّر كلمة المرور" بعد ما مدير المنصة يحددها (M3)، عمر أقصى للجلسة 7 أيام وحد لتغيير كلمة المرور (L2/L3) — 76 تيست API. **فاضل قبل الإطلاق:** بنود سيرفر الإنتاج بس (M8) |
+| M2 — `packages/zatca` | ✅ 2026-12-02: `docs/ZATCA.md` (كل نقط "تحقق" اتأكدت من الوثائق الرسمية والـ Swagger والـ SDK)، الـ SDK 3.4.8 في Docker (`pnpm sdk:build`)، حسابات + UBL XML + hash (C14N) + توقيع XAdES + QR + CSR — 14 تيست + 11 تيست مقارنة بالـ SDK (الـ 6 أنواع بتعدّي كل فحوص الـ SDK والـ hash مطابق). الـ API client للهيئة في M3 |
 | الهوية البصرية | ✅ `docs/DESIGN.md` — ألوان وخط بس، **مفيش اسم ولا لوجو للنظام** (قرار المستخدم 2026-12-02) |
 
 > حدّث الجدول ده في آخر كل مرحلة.
 
 ملاحظات البيئة (جهاز المستخدم، Windows 11): Node 24، pnpm 11، Python 3.12، Docker 29، Git موجودين.
-**Java مش متسطب** — لازم JDK 11–17 لتشغيل ZATCA SDK المحلي (هنحطه في Docker image بدل تسطيبه
-على الجهاز). المجلد لسه مش git repo — نعمل `git init` أول ما نبدأ M1.
+**Java مش متسطب** — الـ ZATCA SDK شغّال جوه Docker image (`zatca-sdk:3.4.8`، Java 11)، والـ SDK نفسه
+مش في git: طريقة تنزيله في `docker/zatca-sdk/README.md`.
 
 ---
 
@@ -64,7 +65,7 @@
 | Queue | **Redis + BullMQ** (worker منفصل `apps/worker`) | Reporting للمبسطة، retries، تجديد الشهادات، PDF |
 | Money | **decimal.js** + أعمدة Prisma `Decimal` (`@db.Decimal(18,2)` للمبالغ، `(18,6)` للكمية وسعر الوحدة) | ممنوع `number`/float في أي حساب فلوس |
 | ZATCA core | باكدج داخلي `packages/zatca` (TS) | XML UBL 2.1، C14N، hash، توقيع ECDSA secp256k1، QR TLV، CSR |
-| Crypto | `node:crypto` + `@peculiar/x509` / `pkijs` للـ CSR والشهادات، `xml-crypto`/`xmldsig` حسب الحاجة | يتثبت الاختيار النهائي في M2 بعد مطابقة الـ SDK |
+| Crypto | `node:crypto` (المفاتيح والتوقيع) + DER encoder صغير خاص بينا للـ CSR + `xml-crypto` (الـ C14N بس) + `@xmldom/xmldom` | اتثبت في M2 بعد مطابقة الـ SDK |
 | التحقق المحلي | **ZATCA E-Invoicing SDK (Java)** داخل Docker | الحَكَم النهائي على صحة XML/التوقيع/QR |
 | PDF | **Playwright (Chromium) HTML → PDF** | أفضل دعم للعربي والـ RTL والخطوط |
 | Auth | جلسات آمنة (cookie httpOnly) + **Argon2id** + 2FA اختياري للأدمن | يتحدد التنفيذ في M1 |
@@ -122,8 +123,8 @@ zatca-invoicing-saas/
 
 ## 4. الربط مع ZATCA (المرحلة الثانية)
 
-> التفاصيل الفنية الكاملة هتتكتب في `docs/ZATCA.md` في M2. **أي معلومة هنا عليها (تحقق) لازم تتأكد
-> من الوثائق الرسمية الحالية للهيئة ومن الـ SDK قبل التنفيذ** — الهيئة بتحدّث المواصفات.
+> **المرجع الفني المتأكد منه: `docs/ZATCA.md`** (اتراجع 2026-12-02 على الوثائق الرسمية والـ Swagger
+> والـ SDK 3.4.8). لو فيه تعارض بين هنا وهناك، `docs/ZATCA.md` هو الصح. الهيئة بتحدّث المواصفات.
 
 ### البيئات (إعداد لكل شركة/وحدة، مش في الكود)
 | `ZATCA_ENV` | الاستخدام | Base URL |
@@ -134,7 +135,7 @@ zatca-invoicing-saas/
 | `production` | الشركات الحقيقية | `https://gw-fatoora.zatca.gov.sa/e-invoicing/core` |
 
 قالب الشهادة في الـ CSR بيختلف حسب البيئة (`TSTZATCA-Code-Signing` / `PREZATCA-Code-Signing` /
-`ZATCA-Code-Signing`) — (تحقق).
+`ZATCA-Code-Signing`) — ✅ اتأكد من الـ SDK.
 
 ### Onboarding لكل وحدة (EGS) — شاشة "ربط مع هيئة الزكاة"
 1. توليد key pair **ECDSA secp256k1**، تشفير الـ private key وحفظه.
@@ -151,10 +152,11 @@ zatca-invoicing-saas/
 ### حالة كل وحدة `zatca_egs_units`
 `tenant_id, branch_id, env, status, private_key_enc, key_version, compliance_csid_enc,
 production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, invoice_type_flags`.
-- أول `PIH` = base64(SHA-256("0")) حسب المواصفات (تحقق).
+- أول `PIH` = base64 لنص الـ hex بتاع SHA-256("0") — ✅ من `pih.txt` في الـ SDK (`INITIAL_PIH`).
 - **تسلسل ICV/PIH بقفل**: إصدار أي مستند = transaction فيها `SELECT ... FOR UPDATE` على صف الوحدة،
   زيادة ICV، بناء XML، hash، توقيع، حفظ الـ hash كـ PIH جديد — كله ذرّي. ممنوع تفرّع السلسلة.
-- سياسة المستندات المرفوضة في السلسلة (هل تدخل في PIH؟) — (تحقق من الوثائق والـ SDK في M2).
+- المستند المرفوض **بيفضل في السلسلة** (الـ ICV اتستهلك وبصمته PIH اللي بعده)، والتصحيح = مستند جديد
+  بـ UUID و ICV جداد. (الرأي الغالب؛ يتأكد عملياً على `simulation` في M3 — `docs/ZATCA.md` §8.)
 
 ### الإصدار والإرسال التلقائي
 - **ضريبية B2B (Standard, `0100000`)**: عند الاعتماد ← توقيع ← `POST /invoices/clearance/single`
@@ -168,13 +170,13 @@ production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, 
   أو تتحذف مباشرة (عكس APEX اللي كان بيسمح بـ "مرتجع" على فاتورة ما اتعتمدتش).
 - الحالات: `draft → issued → (cleared | reported | reported_with_warnings | rejected)`.
   المرفوض يظهر في فلتر "مرفوضة" بنفس جدول الفواتير مع رسالة الهيئة — مفيش شاشة منفصلة.
-- الـ Headers: `Accept-Version: V2`، Basic auth = base64(binarySecurityToken):secret (تحقق).
+- الـ Headers: `Accept-Version: V2`، Basic auth = `base64(binarySecurityToken:secret)` — ✅ من الـ Swagger.
+  لو الـ clearance متوقف الهيئة بترد `303` ← نبعت لـ reporting. التفاصيل والردود في `docs/ZATCA.md` §2.
 
 ### تجديد الشهادات
 - Job يومي يراقب `cert_expires_at`، تنبيه للشركة قبلها بـ 30 يوم.
-- `PATCH /production/csids` للتجديد. **ملحوظة:** `PROMPT.md` بيفترض إن التجديد من غير OTP، لكن
-  وثائق الهيئة على حد علمي بتطلب OTP جديد للتجديد — (تحقق في M2). لو مطلوب: شاشة تجديد بخطوة
-  واحدة (إدخال OTP) بدل التجديد الصامت.
+- `PATCH /production/csids` للتجديد **محتاج OTP جديد** + CSR جديد (✅ من الـ Swagger)، عكس افتراض
+  `PROMPT.md`. يعني مفيش تجديد صامت: شاشة تجديد بخطوة واحدة (إدخال OTP).
 
 ### نقل بيانات الشركات من أنظمة APEX القديمة (مقترح — مستني اعتماد المستخدم)
 السبب: كل شركة حالياً عندها نسخة APEX لوحدها مربوطة بالهيئة؛ الهدف نجمعهم كلهم على النظام ده.
@@ -192,8 +194,9 @@ production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, 
 - أداة النقل سكريبت/Job في الـ backend مش صفحة في القائمة، وتتجرب الأول على نسخة تجريبية.
 
 ### الحسابات
-- كل المبالغ `Decimal` + decimal.js. تقريب الضريبة على مستوى السطر لرقمين حسب قواعد الهيئة (تحقق
-  من قواعد الـ rounding مع الـ SDK).
+- كل المبالغ `Decimal` + decimal.js، التقريب half-up. ضريبة السطر بتتقرّب على السطر، لكن **ضريبة كل
+  فئة على مستوى المستند = تقريب (المبلغ الخاضع × النسبة)، مش مجموع ضرايب السطور** (✅ XML Standard
+  §10 + BR-CO-17). الحسبة كلها في `computeTotals` في `packages/zatca`، والواجهة ما تحسبش لوحدها.
 - golden tests: نفس المدخلات = نفس XML و hash بالظبط، ومقارنة مع نتيجة الـ SDK.
 
 ---
@@ -243,7 +246,8 @@ production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, 
 - RBAC: تحقق من الصلاحية في الـ API لكل action، مش إخفاء أزرار بس.
 - **Audit log** append-only: مين عمل إيه وإمتى (إصدار، إلغاء، ربط هيئة، تغيير صلاحيات).
 - الفواتير المصدرة immutable على مستوى الداتابيز (trigger يمنع UPDATE/DELETE على الحقول المالية).
-- الأرشفة: حفظ XML الموقع/المختوم + PDF طول مدة الحفظ النظامية (تحقق من المدة الحالية)، وbackups
+- الأرشفة: حفظ XML الموقع/المختوم + PDF، **ومفيش حذف تلقائي أبداً** (الحد الأدنى النظامي 6 سنين، وأكتر
+  للأصول والعقارات — `docs/ZATCA.md` §9)، وbackups
   مشفرة مع تجربة restore.
 - Dependencies: lockfile، `pnpm audit` في CI، تحديثات مراجعة.
 - Logs منظمة (pino) مع request id و tenant id، من غير PII حساسة.
@@ -305,7 +309,11 @@ pnpm db:seed                       # مدير المنصة (admin) بكلمة ا
 pnpm --filter @zatca/api dev       # API على 127.0.0.1:4000 (tsc-watch)
 pnpm --filter @zatca/web dev       # الواجهة على localhost:3000 (/api بيتحوّل للـ API)
 pnpm lint | pnpm typecheck | pnpm test   # التيستات على zatca_test حقيقية
+pnpm sdk:build                     # ZATCA SDK image (بعد تنزيل الـ SDK — docker/zatca-sdk/README.md)
 ```
+- تيستات `packages/zatca` اللي بتقارن بالـ SDK بتتعمل skip لو الـ image مش موجودة (زي الـ CI). أي تغيير في
+  الـ XML أو التوقيع لازم يعدّي `sdk.test.ts` على الجهاز قبل الـ commit. الـ SDK بيقارن اسم الجهة والرقم
+  التسلسلي بشهادته التجريبية، فالتيستات بتوقّع بيها (`sdkTestCredentials`).
 - `.claude/launch.json` فيه `api` و `web` لتشغيلهم من الـ preview.
 - المشروع جوه OneDrive: ما تستخدمش `node --watch` على `dist` (OneDrive بيلمس الملفات فيعيد التشغيل كل
   شوية) — عشان كده الـ API بيستخدم `tsc-watch --onSuccess`.

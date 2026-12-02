@@ -16,7 +16,8 @@
     "db:generate": "pnpm --filter @zatca/db generate",
     "db:migrate": "pnpm --filter @zatca/db migrate:dev",
     "db:deploy": "pnpm --filter @zatca/db migrate:deploy",
-    "db:seed": "pnpm --filter @zatca/db seed"
+    "db:seed": "pnpm --filter @zatca/db seed",
+    "sdk:build": "docker build -t zatca-sdk:3.4.8 docker/zatca-sdk"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
