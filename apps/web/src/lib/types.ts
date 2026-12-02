@@ -93,3 +93,25 @@ export interface UserOptions {
   roles: (NamedRef & { key: string | null })[];
   branches: NamedRef[];
 }
+
+export interface BankAccount {
+  id: string;
+  bankName: string;
+  accountName: string;
+  iban: string;
+  accountNumber: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type TaxRateState = 'current' | 'scheduled' | 'past';
+
+export interface TaxRate {
+  id: string;
+  /** Fixed two decimals, e.g. "15.00". */
+  ratePercent: string;
+  /** YYYY-MM-DD */
+  effectiveFrom: string;
+  createdAt: string;
+  state: TaxRateState;
+}

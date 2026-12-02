@@ -79,12 +79,23 @@ export function Sheet({ className, children }: { className?: string; children: R
  * underneath. Fields fill 1 → 2 → 3 → 4 columns as the screen widens; use `col-span-full` for
  * anything that should take the whole row (checkbox groups, notes).
  */
-export function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  hint,
+  narrow,
+  children,
+}: {
+  title?: string;
+  hint?: ReactNode;
+  /** One field per row — for forms inside a side panel, where the screen-width grid would be cramped. */
+  narrow?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section className="border-b border-rule px-5 py-5 last:border-b-0">
-      <h2 className="text-base font-semibold">{title}</h2>
-      {hint && <p className="mt-1 max-w-[80ch] text-xs leading-relaxed text-muted">{hint}</p>}
-      <div className="mt-4 grid content-start gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
+      {title && <h2 className="mb-4 text-base font-semibold">{title}</h2>}
+      {hint && <p className="-mt-3 mb-4 max-w-[80ch] text-xs leading-relaxed text-muted">{hint}</p>}
+      <div className={cx('grid content-start gap-x-5 gap-y-4', !narrow && 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>{children}</div>
     </section>
   );
 }

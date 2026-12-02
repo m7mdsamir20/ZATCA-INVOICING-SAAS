@@ -38,7 +38,8 @@
     "loading": "Loading…",
     "confirm": "Confirm",
     "arabic": "Arabic",
-    "english": "English"
+    "english": "English",
+    "close": "Close"
   },
   "status": {
     "ACTIVE": "Active",
@@ -114,7 +115,19 @@
       "endBeforeStart": "Subscription end must be after its start."
     },
     "internal": "Something went wrong. Try again.",
-    "network": "Couldn't reach the server. Check your connection and try again."
+    "network": "Couldn't reach the server. Check your connection and try again.",
+    "iban": {
+      "invalid": "Enter a valid IBAN: SA followed by 22 digits.",
+      "taken": "This IBAN is already used by another account."
+    },
+    "accountNumber": {
+      "invalid": "Account number is 4 to 40 letters and digits."
+    },
+    "taxRate": {
+      "invalid": "Use a rate from 0 to 100 with at most two decimals.",
+      "dateTaken": "Another rate already starts on this date.",
+      "alreadyEffective": "A rate that has already taken effect can’t be deleted."
+    }
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -185,6 +198,8 @@
     "tabs": {
       "company": "Company",
       "branches": "Branches",
+      "bankAccounts": "Bank accounts",
+      "taxRates": "VAT",
       "users": "Users",
       "roles": "Roles & permissions"
     }
@@ -326,5 +341,38 @@
     "submit": "Change password",
     "done": "Password changed.",
     "platformRole": "Platform administrator"
+  },
+  "bankAccounts": {
+    "title": "Bank accounts",
+    "new": "New bank account",
+    "edit": "Edit bank account",
+    "bankName": "Bank",
+    "accountName": "Account name",
+    "iban": "IBAN",
+    "ibanHint": "SA followed by 22 digits; spaces are fine.",
+    "accountNumber": "Account number",
+    "status": "Status",
+    "isActive": "Account is active",
+    "active": "Active",
+    "inactive": "Inactive",
+    "hint": "Active accounts appear on invoices and receipt vouchers. Accounts are deactivated, never deleted.",
+    "empty": "No bank accounts yet.",
+    "create": "Add account"
+  },
+  "taxRates": {
+    "title": "VAT rates",
+    "new": "New rate",
+    "ratePercent": "Rate %",
+    "effectiveFrom": "Effective from",
+    "state": "Status",
+    "current": "In effect",
+    "scheduled": "Starts later",
+    "past": "Previous",
+    "hint": "To change the rate, add a new one with its start date. Each invoice uses the rate for its supply date; earlier invoices are not affected.",
+    "formHint": "A rate can’t be edited once added. It can be deleted only before its start date.",
+    "create": "Add rate",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this rate? It hasn’t taken effect yet.",
+    "deleted": "Deleted."
   }
 }

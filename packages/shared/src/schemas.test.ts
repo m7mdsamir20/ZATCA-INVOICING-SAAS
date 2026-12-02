@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePasswordSchema, createCompanySchema, createUserSchema, updateUserSchema, vatNumberSchema } from './schemas.js';
+import { bankAccountSchema, changePasswordSchema, taxRateSchema, createCompanySchema, createUserSchema, updateUserSchema, vatNumberSchema } from './schemas.js';
 
 const company = {
   nameAr: 'شركة',
@@ -42,5 +42,28 @@ describe('VAT number', () => {
   it('is 15 digits starting and ending with 3', () => {
     expect(vatNumberSchema.safeParse('300000000000003').success).toBe(true);
     expect(vatNumberSchema.safeParse('123').success).toBe(false);
+  });
+});
+
+describe('bank account', () => {
+  // A structurally valid test IBAN (checksum computed for "SA" + 22 digits); not a real account.
+  const valid = 'SA0380000000608010167519';
+
+  it('normalises spaces and case and checks the IBAN checksum', () => {
+    const parsed = bankAccountSchema.parse({ bankName: 'بنك', accountName: 'الشركة', iban: 'sa03 8000 0000 6080 1016 7519' });
+    expect(parsed.iban).toBe(valid);
+    expect(parsed.isActive).toBe(true);
+    expect(bankAccountSchema.safeParse({ bankName: 'بنك', accountName: 'الشركة', iban: 'SA0480000000608010167519' }).success).toBe(false);
+    expect(bankAccountSchema.safeParse({ bankName: 'بنك', accountName: 'الشركة', iban: 'GB0380000000608010167519' }).success).toBe(false);
+  });
+});
+
+describe('VAT rate', () => {
+  it('accepts 0–100 with up to two decimals', () => {
+    expect(taxRateSchema.safeParse({ ratePercent: '15', effectiveFrom: '2020-07-01' }).success).toBe(true);
+    expect(taxRateSchema.safeParse({ ratePercent: '12.5', effectiveFrom: '2020-07-01' }).success).toBe(true);
+    expect(taxRateSchema.safeParse({ ratePercent: '101', effectiveFrom: '2020-07-01' }).success).toBe(false);
+    expect(taxRateSchema.safeParse({ ratePercent: '15.123', effectiveFrom: '2020-07-01' }).success).toBe(false);
+    expect(taxRateSchema.safeParse({ ratePercent: '-1', effectiveFrom: '2020-07-01' }).success).toBe(false);
   });
 });

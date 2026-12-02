@@ -140,6 +140,56 @@ export const branchSchema = nationalAddressSchema.extend({
 });
 export type BranchInput = z.infer<typeof branchSchema>;
 
+// ---------------------------------------------------------------- bank accounts
+
+/** ISO 13616 mod-97 check on an IBAN with spaces already removed. */
+export function isValidIbanChecksum(iban: string): boolean {
+  const rearranged = iban.slice(4) + iban.slice(0, 4);
+  let remainder = 0;
+  for (const char of rearranged) {
+    const value = /[A-Z]/.test(char) ? String(char.charCodeAt(0) - 55) : char;
+    for (const digit of value) remainder = (remainder * 10 + Number(digit)) % 97;
+  }
+  return remainder === 1;
+}
+
+/** Saudi IBAN: "SA" + 22 digits (spaces allowed on input), with a valid checksum. */
+export const ibanSchema = z
+  .string()
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(/^SA\d{22}$/, 'iban.invalid'))
+  .refine(isValidIbanChecksum, 'iban.invalid');
+
+export const bankAccountSchema = z.object({
+  bankName: text(120).min(2),
+  accountName: text(120).min(2),
+  iban: ibanSchema,
+  accountNumber: z
+    .string()
+    .trim()
+    .regex(/^[0-9A-Za-z-]{4,40}$/, 'accountNumber.invalid')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  isActive: z.boolean().default(true),
+});
+export type BankAccountInput = z.infer<typeof bankAccountSchema>;
+
+// ---------------------------------------------------------------- VAT rates
+
+/**
+ * A VAT rate applies to invoices whose SUPPLY date is on/after `effectiveFrom`. Rates are never
+ * edited: a change is a new rate with its own date, so issued invoices keep the rate they used.
+ */
+export const taxRateSchema = z.object({
+  ratePercent: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}(\.\d{1,2})?$/, 'taxRate.invalid')
+    .refine((v) => Number(v) <= 100, 'taxRate.invalid'),
+  effectiveFrom: z.iso.date(),
+});
+export type TaxRateInput = z.infer<typeof taxRateSchema>;
+
 // ---------------------------------------------------------------- roles & users
 
 export const roleSchema = z.object({
