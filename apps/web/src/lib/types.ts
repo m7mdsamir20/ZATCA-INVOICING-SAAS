@@ -87,6 +87,8 @@ export interface UserRow {
   createdAt: string;
   role: (NamedRef & { key: string | null }) | null;
   branches: NamedRef[];
+  /** False when the user has a permission or branch you lack: you may not edit them. */
+  manageable: boolean;
 }
 
 export interface UserOptions {

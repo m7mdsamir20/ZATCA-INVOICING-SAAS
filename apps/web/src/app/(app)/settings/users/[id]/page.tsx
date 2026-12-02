@@ -1,6 +1,7 @@
+import { OWNER_ROLE_KEY } from '@zatca/shared';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { PageHeader, Stamp } from '@/components/ui';
+import { PageHeader, Sheet, Stamp } from '@/components/ui';
 import { SetPasswordForm } from '@/components/set-password-form';
 import { apiGet } from '@/lib/api.server';
 import { requireCompanyUser } from '@/lib/guards';
@@ -27,11 +28,19 @@ export default async function UserPage({ params }: Props) {
         back={{ href: '/settings/users', label: t('users.title') }}
         badge={<Stamp tone={user.status === 'ACTIVE' ? 'ok' : 'bad'}>{t(`status.${user.status}`)}</Stamp>}
       />
-      <div className="space-y-5">
-        <UserForm user={user} options={options} isSelf={user.id === me.id} />
-        {/* Your own password is changed from "My account", where the current password is checked. */}
-        {user.id !== me.id && <SetPasswordForm endpoint={`/company/users/${user.id}/password`} />}
-      </div>
+      {user.manageable ? (
+        <div className="space-y-5">
+          <UserForm user={user} options={options} isSelf={user.id === me.id} />
+          {/* Your own password is changed from "My account", where the current password is checked. */}
+          {user.id !== me.id && <SetPasswordForm endpoint={`/company/users/${user.id}/password`} />}
+        </div>
+      ) : (
+        <Sheet>
+          <p className="px-5 py-4 text-sm text-muted">
+            {t(user.role?.key === OWNER_ROLE_KEY ? 'errors.user.ownerOnly' : 'errors.user.outOfReach')}
+          </p>
+        </Sheet>
+      )}
     </>
   );
 }

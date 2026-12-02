@@ -7,6 +7,7 @@ export interface AuthContext {
   isPlatformAdmin: boolean;
   /** null for platform administrators. */
   tenantId: string | null;
+  roleId: string | null;
   roleKey: string | null;
   permissions: ReadonlySet<Permission>;
   /** Branches the user may work in. Owners get every branch of the company. */

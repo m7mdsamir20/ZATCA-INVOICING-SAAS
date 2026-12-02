@@ -6,6 +6,7 @@ import { AuditService } from '../common/audit.service.js';
 import { DatabaseService } from '../common/database.service.js';
 import { conflict, forbidden, notFound } from '../common/errors.js';
 import { parse, parseId } from '../common/validate.js';
+import { canGrantRole, forbiddenField, holdsAll } from './delegation.js';
 
 @Controller('company/roles')
 @RequirePermissions('users.manage')
@@ -31,6 +32,7 @@ export class RolesController {
   @Post()
   async create(@Body() body: unknown, @Tenant() auth: TenantAuth) {
     const input = parse(roleSchema, body);
+    this.requireHeld(auth, input.permissions);
     const role = await this.db.tenant(auth.tenantId).role.create({
       data: {
         tenantId: auth.tenantId,
@@ -49,9 +51,13 @@ export class RolesController {
     const roleId = parseId(id);
     const input = parse(roleSchema, body);
     const db = this.db.tenant(auth.tenantId);
-    const role = await db.role.findFirst({ where: { id: roleId } });
+    const role = await db.role.findFirst({ where: { id: roleId }, include: { permissions: true } });
     if (!role) throw notFound();
     if (role.isSystem) throw forbidden('role.system');
+    // Editing your own role would let you widen (or accidentally strip) your own access.
+    if (role.id === auth.roleId) throw forbidden('role.own');
+    if (!canGrantRole(auth, role)) throw forbidden('role.beyondOwn');
+    this.requireHeld(auth, input.permissions);
 
     await db.$transaction(async (tx) => {
       await tx.role.update({ where: { id: roleId }, data: { nameAr: input.nameAr, nameEn: input.nameEn } });
@@ -68,12 +74,21 @@ export class RolesController {
   async remove(@Param('id') id: string, @Tenant() auth: TenantAuth) {
     const roleId = parseId(id);
     const db = this.db.tenant(auth.tenantId);
-    const role = await db.role.findFirst({ where: { id: roleId }, include: { _count: { select: { users: true } } } });
+    const role = await db.role.findFirst({
+      where: { id: roleId },
+      include: { permissions: true, _count: { select: { users: true } } },
+    });
     if (!role) throw notFound();
     if (role.isSystem) throw forbidden('role.system');
+    if (!canGrantRole(auth, role)) throw forbidden('role.beyondOwn');
     if (role._count.users > 0) throw conflict('role.inUse');
     await db.role.delete({ where: { id: roleId } });
     await this.log(auth, 'role.deleted', roleId);
+  }
+
+  /** Nobody puts a permission they don't hold into a role (SECURITY.md H2). */
+  private requireHeld(auth: TenantAuth, permissions: readonly string[]) {
+    if (!holdsAll(auth, permissions)) throw forbiddenField('permissions', 'role.beyondOwn');
   }
 
   private log(auth: TenantAuth, action: string, entityId: string, meta?: { permissions: string[] }) {

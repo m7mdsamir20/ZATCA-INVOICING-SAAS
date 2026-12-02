@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { PageHeader } from '@/components/ui';
+import { PageHeader, Sheet } from '@/components/ui';
 import { apiGet } from '@/lib/api.server';
 import { localName } from '@/lib/format';
 import { requireCompanyUser } from '@/lib/guards';
@@ -24,12 +24,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function RolePage({ params }: Props) {
-  await requireCompanyUser('users.manage');
-  const [role, t, locale] = await Promise.all([load(params), getTranslations('roles'), getLocale()]);
+  const me = await requireCompanyUser('users.manage');
+  const [role, t, te, locale] = await Promise.all([load(params), getTranslations('roles'), getTranslations('errors'), getLocale()]);
+  // Same rule as the API: your own role, or one with a permission you lack, is read-only for you.
+  const locked =
+    role.id === me.role?.id ? 'role.own' : role.permissions.some((p) => !(me.permissions as readonly string[]).includes(p)) ? 'role.beyondOwn' : null;
   return (
     <>
       <PageHeader level="h2" title={localName(role, locale)} back={{ href: '/settings/roles', label: t('title') }} />
-      <RoleForm role={role} />
+      {locked ? (
+        <Sheet>
+          <p className="px-5 py-4 text-sm text-muted">{te(locked)}</p>
+        </Sheet>
+      ) : (
+        <RoleForm role={role} held={me.permissions} />
+      )}
     </>
   );
 }

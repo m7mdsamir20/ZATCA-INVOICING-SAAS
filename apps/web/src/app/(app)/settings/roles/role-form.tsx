@@ -1,6 +1,6 @@
 'use client';
 
-import { PERMISSIONS } from '@zatca/shared';
+import { PERMISSIONS, type Permission } from '@zatca/shared';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ActionButton } from '@/components/action-button';
@@ -9,8 +9,11 @@ import { Section, Sheet } from '@/components/ui';
 import { api } from '@/lib/api.client';
 import type { RoleRow } from '@/lib/types';
 
-/** Create (no role) or edit a custom role. The company-manager role is fixed and never reaches here. */
-export function RoleForm({ role }: { role?: RoleRow }) {
+/**
+ * Create (no role) or edit a custom role. The company-manager role is fixed and never reaches here.
+ * Only the permissions the signed-in user holds are offered (the API enforces the same rule).
+ */
+export function RoleForm({ role, held }: { role?: RoleRow; held: readonly Permission[] }) {
   const t = useTranslations();
   const router = useRouter();
 
@@ -41,7 +44,7 @@ export function RoleForm({ role }: { role?: RoleRow }) {
           <CheckboxGroup
             name="permissions"
             legend={t('roles.permissions')}
-            options={PERMISSIONS.map((p) => ({ value: p, label: t(`permissions.${p}`) }))}
+            options={PERMISSIONS.filter((p) => held.includes(p)).map((p) => ({ value: p, label: t(`permissions.${p}`) }))}
             defaultValue={role?.permissions ?? []}
           />
         </Section>

@@ -9,12 +9,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewRolePage() {
-  await requireCompanyUser('users.manage');
+  const me = await requireCompanyUser('users.manage');
   const t = await getTranslations('roles');
   return (
     <>
       <PageHeader level="h2" title={t('new')} back={{ href: '/settings/roles', label: t('title') }} />
-      <RoleForm />
+      <RoleForm held={me.permissions} />
     </>
   );
 }

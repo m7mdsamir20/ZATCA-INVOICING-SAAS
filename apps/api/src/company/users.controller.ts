@@ -9,6 +9,7 @@ import { DatabaseService } from '../common/database.service.js';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors.js';
 import { parse, parseId } from '../common/validate.js';
 import { hashPassword } from '../auth/password.js';
+import { canGrantRole, canManageUser, forbiddenField, withinOwnBranches } from './delegation.js';
 
 /** Fields a user listing may expose. The password hash and lock counters never leave the API. */
 const USER_SELECT = {
@@ -20,15 +21,21 @@ const USER_SELECT = {
   status: true,
   lastLoginAt: true,
   createdAt: true,
-  role: { select: { id: true, key: true, nameAr: true, nameEn: true } },
+  role: { select: { id: true, key: true, nameAr: true, nameEn: true, permissions: { select: { permission: true } } } },
   branches: { select: { branch: { select: { id: true, nameAr: true, nameEn: true } } } },
 } as const;
 
 type UserRow = {
+  role: { id: string; key: string | null; nameAr: string; nameEn: string; permissions: { permission: string }[] } | null;
   branches: { branch: { id: string; nameAr: string; nameEn: string } }[];
 } & Record<string, unknown>;
 
-const shape = ({ branches, ...user }: UserRow) => ({ ...user, branches: branches.map((b) => b.branch) });
+/** API shape of a user, with `manageable` telling the UI whether the caller may edit them. */
+const shape = (auth: TenantAuth, { role, branches, ...user }: UserRow) => {
+  const manageable = canManageUser(auth, { role, branches: branches.map((b) => ({ branchId: b.branch.id })) });
+  const { permissions: _, ...roleRef } = role ?? { permissions: [] };
+  return { ...user, role: role ? roleRef : null, branches: branches.map((b) => b.branch), manageable };
+};
 
 @Controller('company/users')
 @RequirePermissions('users.manage')
@@ -43,29 +50,38 @@ export class UsersController {
   @Get()
   async list(@Tenant() auth: TenantAuth) {
     const users = await this.db.tenant(auth.tenantId).user.findMany({ orderBy: { createdAt: 'asc' }, select: USER_SELECT });
-    return users.map(shape);
+    return users.map((user) => shape(auth, user));
   }
 
-  /** Choices for the user form: a user manager needs the roles and branches without settings.manage. */
+  /**
+   * Choices for the user form: a user manager needs the roles and branches without settings.manage.
+   * Only what the caller may hand out is offered (see delegation.ts).
+   */
   @Get('options')
   async options(@Tenant() auth: TenantAuth) {
     const db = this.db.tenant(auth.tenantId);
     const [roles, branches] = await Promise.all([
-      db.role.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, key: true, nameAr: true, nameEn: true } }),
+      db.role.findMany({
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, key: true, nameAr: true, nameEn: true, permissions: { select: { permission: true } } },
+      }),
       db.branch.findMany({
         where: { isActive: true },
         orderBy: { createdAt: 'asc' },
         select: { id: true, nameAr: true, nameEn: true },
       }),
     ]);
-    return { roles, branches };
+    return {
+      roles: roles.filter((role) => canGrantRole(auth, role)).map(({ permissions: _, ...role }) => role),
+      branches: branches.filter((branch) => withinOwnBranches(auth, [branch.id])),
+    };
   }
 
   @Get(':id')
   async get(@Param('id') id: string, @Tenant() auth: TenantAuth) {
     const user = await this.db.tenant(auth.tenantId).user.findFirst({ where: { id: parseId(id) }, select: USER_SELECT });
     if (!user) throw notFound();
-    return shape(user);
+    return shape(auth, user);
   }
 
   /** Creates the user with the password the manager chose; the user can change it from their account. */
@@ -73,7 +89,7 @@ export class UsersController {
   async create(@Body() body: unknown, @Tenant() auth: TenantAuth) {
     const input = parse(createUserSchema, body);
     const db = this.db.tenant(auth.tenantId);
-    const role = await this.requireRole(auth, input.roleId);
+    const role = await this.requireGrantableRole(auth, input.roleId);
     const branchIds = role.key === OWNER_ROLE_KEY ? [] : await this.requireBranches(auth, input.branchIds);
 
     await this.ensureUnique(input.username, input.email);
@@ -102,10 +118,14 @@ export class UsersController {
     const userId = parseId(id);
     const input = parse(updateUserSchema, body);
     const db = this.db.tenant(auth.tenantId);
-    const existing = await db.user.findFirst({ where: { id: userId }, include: { role: true } });
+    const existing = await db.user.findFirst({
+      where: { id: userId },
+      include: { role: { include: { permissions: true } }, branches: { select: { branchId: true } } },
+    });
     if (!existing) throw notFound();
+    this.requireManageable(auth, existing);
 
-    const role = await this.requireRole(auth, input.roleId);
+    const role = await this.requireGrantableRole(auth, input.roleId);
     const branchIds = role.key === OWNER_ROLE_KEY ? [] : await this.requireBranches(auth, input.branchIds);
     const disabling = input.status === 'DISABLED' && existing.status !== 'DISABLED';
 
@@ -143,12 +163,12 @@ export class UsersController {
     const input = parse(setUserPasswordSchema, body);
     const user = await this.db.tenant(auth.tenantId).user.findFirst({
       where: { id: parseId(id) },
-      select: { id: true, role: { select: { key: true } } },
+      select: { id: true, role: { select: { key: true, permissions: true } }, branches: { select: { branchId: true } } },
     });
     if (!user) throw notFound();
-    // Only a company manager may reset a company manager's password (no account takeover by a
-    // user who merely has users.manage).
-    if (user.role?.key === OWNER_ROLE_KEY && auth.roleKey !== OWNER_ROLE_KEY) throw forbidden('user.ownerOnly');
+    // Resetting a password is an account takeover unless the caller already holds everything the
+    // target user holds.
+    this.requireManageable(auth, user);
     await this.auth.setPasswordFor({ id: user.id, tenantId: auth.tenantId }, input.password, auth);
   }
 
@@ -160,10 +180,26 @@ export class UsersController {
     if (taken) throw conflict(username && taken.username === username ? 'username.taken' : 'email.taken');
   }
 
-  private async requireRole(auth: TenantAuth, roleId: string) {
-    const role = await this.db.tenant(auth.tenantId).role.findFirst({ where: { id: parseIdOr400(roleId) } });
+  /** The role must exist in this company and be one the caller may hand out. */
+  private async requireGrantableRole(auth: TenantAuth, roleId: string) {
+    const role = await this.db.tenant(auth.tenantId).role.findFirst({
+      where: { id: parseIdOr400(roleId) },
+      include: { permissions: true },
+    });
     if (!role) throw badRequest('validation', { roleId: 'role.notFound' });
+    if (!canGrantRole(auth, role)) {
+      throw forbiddenField('roleId', role.key === OWNER_ROLE_KEY ? 'user.ownerOnly' : 'role.beyondOwn');
+    }
     return role;
+  }
+
+  /** Only a user with no more power than the caller may be edited, disabled or given a new password. */
+  private requireManageable(
+    auth: TenantAuth,
+    user: { role: { key: string | null; permissions: { permission: string }[] } | null; branches: { branchId: string }[] },
+  ) {
+    if (canManageUser(auth, user)) return;
+    throw forbidden(user.role?.key === OWNER_ROLE_KEY ? 'user.ownerOnly' : 'user.outOfReach');
   }
 
   private async requireBranches(auth: TenantAuth, ids: string[]): Promise<string[]> {
@@ -171,6 +207,7 @@ export class UsersController {
     if (unique.length === 0) throw badRequest('validation', { branchIds: 'branches.required' });
     const found = await this.db.tenant(auth.tenantId).branch.count({ where: { id: { in: unique } } });
     if (found !== unique.length) throw badRequest('validation', { branchIds: 'branches.notFound' });
+    if (!withinOwnBranches(auth, unique)) throw forbiddenField('branchIds', 'branches.beyondOwn');
     return unique;
   }
 

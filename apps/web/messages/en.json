@@ -79,16 +79,20 @@
     "role": {
       "system": "The company manager role is fixed and can't be edited.",
       "inUse": "Users still have this role. Move them to another role first.",
-      "notFound": "Choose a role."
+      "notFound": "Choose a role.",
+      "beyondOwn": "You can't grant permissions you don't have.",
+      "own": "You can't edit the role you work under. A company manager can."
     },
     "user": {
       "selfLockout": "You can't disable your own account or change your own role.",
       "lastOwner": "At least one active company manager must remain.",
-      "ownerOnly": "Only a company manager can set a company manager’s password."
+      "ownerOnly": "Only a company manager can handle company manager accounts and their role.",
+      "outOfReach": "This user has permissions or branches you don't have, so you can't edit them or set their password."
     },
     "branches": {
       "required": "Choose at least one branch.",
-      "notFound": "One of the chosen branches doesn't exist."
+      "notFound": "One of the chosen branches doesn't exist.",
+      "beyondOwn": "You can't grant branches you don't have."
     },
     "vatNumber": {
       "invalid": "VAT number is 15 digits, starting and ending with 3."

@@ -97,6 +97,7 @@ export class SessionService {
       userId: user.id,
       isPlatformAdmin: user.isPlatformAdmin,
       tenantId: user.isPlatformAdmin ? null : user.tenantId,
+      roleId: user.roleId ?? null,
       roleKey: user.role?.key ?? null,
       permissions: new Set(permissions),
       branchIds,
