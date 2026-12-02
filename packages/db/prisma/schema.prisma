@@ -144,9 +144,13 @@ model User {
   status       String  @default("ACTIVE") @db.VarChar(20)
   locale       String  @default("ar") @db.VarChar(5)
 
-  failedLogins Int       @default(0)
-  lockedUntil  DateTime?
-  lastLoginAt  DateTime?
+  /// Account-wide counter (all devices). Each device+IP also has its own, stricter, LoginThrottle row.
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  /// Set when the platform admin sets a company manager's password: they must choose their own
+  /// before using the system (SECURITY.md M3).
+  mustChangePassword Boolean   @default(false)
 
   /// Authenticator-app (TOTP) secret, AES-256-GCM encrypted (apps/api/src/common/secret-box.ts).
   /// Required for platform administrators: they cannot sign in without it.
@@ -213,6 +217,18 @@ model LoginChallenge {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// Failed sign-in attempts per (account or typed login, IP). The id is a SHA-256 of that key, so
+/// neither usernames nor IP addresses are stored here (apps/api/src/auth/throttle.service.ts).
+model LoginThrottle {
+  id          String    @id @db.Char(64)
+  failures    Int       @default(0)
+  windowStart DateTime
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([updatedAt])
 }
 
 model Session {

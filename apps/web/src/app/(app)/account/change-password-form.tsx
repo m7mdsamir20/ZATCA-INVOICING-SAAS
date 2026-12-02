@@ -1,12 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { Form, PasswordField } from '@/components/form';
 import { Section, Sheet } from '@/components/ui';
 import { api, ApiRequestError } from '@/lib/api.client';
 
-export function ChangePasswordForm() {
+/** `reloadAfter`: the forced first change — once saved, open the app normally. */
+export function ChangePasswordForm({ reloadAfter = false }: { reloadAfter?: boolean }) {
   const t = useTranslations('account');
+  const router = useRouter();
 
   async function save(data: FormData) {
     const value = (name: string) => String(data.get(name) ?? '');
@@ -17,6 +20,12 @@ export function ChangePasswordForm() {
       currentPassword: value('currentPassword'),
       newPassword: value('newPassword'),
     });
+    if (reloadAfter) {
+      // The layout re-reads the user and now shows the normal app.
+      router.replace('/');
+      router.refresh();
+      return;
+    }
     (document.getElementById('change-password') as HTMLFormElement | null)?.reset();
   }
 

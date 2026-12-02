@@ -108,7 +108,9 @@
       "tooShort": "Use at least 10 characters.",
       "tooLong": "This password is too long.",
       "mismatch": "The passwords don't match.",
-      "currentWrong": "Your current password is wrong."
+      "currentWrong": "Your current password is wrong.",
+      "sameAsCurrent": "Choose a password different from the current one.",
+      "mustChange": "Choose a new password first, from \"My account\"."
     },
     "buildingNumber": {
       "invalid": "Building number is 4 digits."
@@ -368,7 +370,9 @@
     "confirmPassword": "Confirm new password",
     "submit": "Change password",
     "done": "Password changed.",
-    "platformRole": "Platform administrator"
+    "platformRole": "Platform administrator",
+    "mustChangeTitle": "Choose a new password",
+    "mustChangeLead": "Your current password was set by the platform administrator. To protect your account, choose a new one that only you know before using the system. If you did not ask for a password change, contact the platform administration."
   },
   "bankAccount": {
     "title": "Bank account",

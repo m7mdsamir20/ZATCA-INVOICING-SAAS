@@ -19,6 +19,11 @@ export class SessionService {
     return this.config.SESSION_TTL_HOURS * 3600_000;
   }
 
+  /** However active a session is, it ends this long after sign-in (SECURITY.md L2). */
+  get maxAgeMs(): number {
+    return this.config.SESSION_MAX_DAYS * 24 * 3600_000;
+  }
+
   /** Creates a new session and returns the raw cookie token (only its hash is stored). */
   async create(userId: string, meta: { ip: string; userAgent?: string }): Promise<string> {
     const { token, hash } = generateToken();
@@ -68,7 +73,8 @@ export class SessionService {
     const { user } = session;
     // A platform admin session without a second factor can only predate 2FA: refuse it.
     const missingMfa = user.isPlatformAdmin && !user.totpEnabledAt;
-    if (session.expiresAt.getTime() <= now || user.status !== 'ACTIVE' || missingMfa) {
+    const tooOld = now - session.createdAt.getTime() >= this.maxAgeMs;
+    if (session.expiresAt.getTime() <= now || tooOld || user.status !== 'ACTIVE' || missingMfa) {
       await this.db.platform.session.deleteMany({ where: { id } });
       return null;
     }
@@ -90,7 +96,10 @@ export class SessionService {
     if (now - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
       await this.db.platform.session.update({
         where: { id },
-        data: { lastSeenAt: new Date(now), expiresAt: new Date(now + this.ttlMs) },
+        data: {
+          lastSeenAt: new Date(now),
+          expiresAt: new Date(Math.min(now + this.ttlMs, session.createdAt.getTime() + this.maxAgeMs)),
+        },
       });
     }
 
@@ -103,6 +112,7 @@ export class SessionService {
       roleKey: user.role?.key ?? null,
       permissions: new Set(permissions),
       branchIds,
+      mustChangePassword: user.mustChangePassword,
       ip,
     };
   }

@@ -8,6 +8,7 @@ import { DatabaseService } from '../common/database.service.js';
 import { badRequest, unauthorized } from '../common/errors.js';
 import { SecretBox } from '../common/secret-box.js';
 import { AuthService, type LoginMeta, type SignInUser } from './auth.service.js';
+import { signInKey, ThrottleService } from './throttle.service.js';
 import { generateRecoveryCodes, generateTotpSecret, hashRecoveryCode, otpauthUrl, verifyTotp } from './totp.js';
 
 const CHALLENGE_MINUTES = 5;
@@ -19,7 +20,7 @@ type Purpose = 'totp' | 'enroll';
  * Second sign-in factor (SECURITY.md H3). Platform administrators must use an authenticator app:
  *  password OK → a 5-minute challenge (httpOnly cookie) → either enter the 6-digit code, or —
  *  the first time — scan a QR code, confirm a code, and receive ten one-time recovery codes.
- * Wrong codes count toward the same account lockout as wrong passwords.
+ * Wrong codes count toward the same lockouts as wrong passwords (this device+IP, then the account).
  */
 @Injectable()
 export class MfaService {
@@ -28,6 +29,7 @@ export class MfaService {
     private readonly auth: AuthService,
     private readonly audit: AuditService,
     private readonly box: SecretBox,
+    private readonly throttle: ThrottleService,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -49,7 +51,7 @@ export class MfaService {
 
   /** Signs in with an authenticator code or a recovery code. Returns the user to open a session for. */
   async verify(token: string | undefined, code: string, meta: LoginMeta) {
-    const { challenge, user } = await this.load(token, 'totp');
+    const { challenge, user } = await this.load(token, 'totp', meta);
     let method: 'totp' | 'recovery' | null = null;
 
     if (/^\d{6}$/.test(code)) {
@@ -80,8 +82,8 @@ export class MfaService {
   }
 
   /** First-time setup: the secret to scan (the same one on every call within the challenge). */
-  async enrollStart(token: string | undefined): Promise<MfaEnrollment> {
-    const { challenge, user } = await this.load(token, 'enroll');
+  async enrollStart(token: string | undefined, meta: LoginMeta): Promise<MfaEnrollment> {
+    const { challenge, user } = await this.load(token, 'enroll', meta);
     let sealed = challenge.secretEnc;
     if (!sealed) {
       // Two requests can arrive together (e.g. React running an effect twice): a single conditional
@@ -103,7 +105,7 @@ export class MfaService {
 
   /** Confirms the app works (one valid code), stores the secret and issues recovery codes. */
   async enrollConfirm(token: string | undefined, code: string, meta: LoginMeta) {
-    const { challenge, user } = await this.load(token, 'enroll');
+    const { challenge, user } = await this.load(token, 'enroll', meta);
     if (!challenge.secretEnc) throw unauthorized('auth.mfaExpired');
     const secret = this.box.open(challenge.secretEnc, enrollContext(challenge.id));
     const step = verifyTotp(secret, code, null);
@@ -125,7 +127,7 @@ export class MfaService {
     return { user, recoveryCodes };
   }
 
-  private async load(token: string | undefined, purpose: Purpose) {
+  private async load(token: string | undefined, purpose: Purpose, meta: LoginMeta) {
     const challenge = token && token.length >= 20 && token.length <= 100
       ? await this.db.platform.loginChallenge.findUnique({ where: { id: hashToken(token) } })
       : null;
@@ -135,6 +137,7 @@ export class MfaService {
     const user = await this.db.platform.user.findUnique({ where: { id: challenge.userId } });
     if (!user || user.status !== 'ACTIVE') throw unauthorized('auth.mfaExpired');
     this.auth.assertNotLocked(user);
+    await this.throttle.assertOpen(signInKey({ userId: user.id }, meta.ip));
     if (purpose === 'totp' && !user.totpSecretEnc) throw unauthorized('auth.mfaExpired');
     return { challenge, user };
   }
@@ -142,7 +145,7 @@ export class MfaService {
   /** Wrong code: counts toward the lockout; after 5 wrong codes the user starts over. */
   private async fail(
     challenge: { id: string; attempts: number },
-    user: { id: string; tenantId: string | null; failedLogins: number },
+    user: { id: string; tenantId: string | null },
     meta: LoginMeta,
   ): Promise<never> {
     await this.auth.recordFailure(user, meta, 'auth.mfa_failed');

@@ -114,6 +114,8 @@ export class CompaniesService {
           email: email ?? null,
           phone: input.manager.phone ?? null,
           passwordHash,
+          // The platform admin chose it: the manager replaces it at first sign-in (SECURITY.md M3).
+          mustChangePassword: true,
           status: 'ACTIVE',
         },
       });
@@ -164,6 +166,6 @@ export class CompaniesService {
       select: { id: true },
     });
     if (!manager) throw notFound();
-    await this.auth.setPasswordFor({ id: manager.id, tenantId: id }, password, actor);
+    await this.auth.setPasswordFor({ id: manager.id, tenantId: id }, password, actor, { mustChange: true });
   }
 }

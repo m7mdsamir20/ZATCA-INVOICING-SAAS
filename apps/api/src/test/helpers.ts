@@ -100,8 +100,8 @@ export async function login(ctx: TestContext, loginName: string, password: strin
 }
 
 /** Password step of a 2FA sign-in: returns the `mfa=` cookie and what comes next. */
-export async function startMfaLogin(ctx: TestContext, loginName: string, password: string) {
-  const res = await call(ctx, 'POST', '/api/auth/login', { body: { login: loginName, password } });
+export async function startMfaLogin(ctx: TestContext, loginName: string, password: string, ip?: string) {
+  const res = await call(ctx, 'POST', '/api/auth/login', { body: { login: loginName, password }, ...(ip ? { ip } : {}) });
   if (res.status !== 200 || !res.cookies.mfa) throw new Error(`2FA login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { mfaCookie: `mfa=${res.cookies.mfa}`, next: res.body.next as 'totp' | 'enroll' };
 }
@@ -167,12 +167,20 @@ export async function createCompany(ctx: TestContext, adminCookie: string): Prom
     },
   });
   if (res.status !== 201) throw new Error(`create company failed: ${res.status} ${JSON.stringify(res.body)}`);
+  // The platform admin chose that password: like a real manager, replace it at first sign-in.
+  const managerCookie = await login(ctx, managerUsername, password);
+  const own = testPassword();
+  const changed = await call(ctx, 'POST', '/api/auth/change-password', {
+    cookie: managerCookie,
+    body: { currentPassword: password, newPassword: own },
+  });
+  if (changed.status !== 204) throw new Error(`manager password change failed: ${changed.status}`);
   return {
     id: res.body.id,
     managerUsername,
     managerEmail: `${managerUsername}@example.test`,
-    managerPassword: password,
-    managerCookie: await login(ctx, managerUsername, password),
+    managerPassword: own,
+    managerCookie,
   };
 }
 

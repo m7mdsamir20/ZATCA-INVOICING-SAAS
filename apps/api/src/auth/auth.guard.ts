@@ -32,7 +32,9 @@ export class AuthGuard implements CanActivate {
     if (!auth) throw unauthorized();
     request.auth = auth;
 
+    // Only "me", change-password and sign-out are open until a password set by someone else is replaced.
     if (this.reflector.getAllAndOverride<boolean>(ANY_USER, targets)) return true;
+    if (auth.mustChangePassword) throw forbidden('password.mustChange');
 
     const platformOnly = this.reflector.getAllAndOverride<boolean>(PLATFORM_ONLY, targets) ?? false;
     if (platformOnly !== auth.isPlatformAdmin) {

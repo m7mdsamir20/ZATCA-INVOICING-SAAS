@@ -11,8 +11,11 @@ import type { AppConfig } from './config.js';
 /** Builds the API. Shared by main.ts and the test suite so tests exercise the real stack. */
 export async function createApp(config: AppConfig): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
-    // Production runs behind a reverse proxy on the same host; trust only that hop for the client IP.
-    trustProxy: config.isProduction ? 'loopback' : false,
+    // The API listens on 127.0.0.1 only. Its callers on that address (the web server's /api proxy and
+    // its server-side page requests, and in production the reverse proxy) pass the browser's IP in
+    // X-Forwarded-For; it is trusted from loopback callers only. Without it, every user would share
+    // the web server's address in the rate limits (SECURITY.md M2).
+    trustProxy: 'loopback',
     bodyLimit: 1024 * 1024,
     logger:
       config.NODE_ENV === 'test'

@@ -124,18 +124,22 @@ describe('signing in with the authenticator', () => {
     expect(reused.status).toBe(400);
   });
 
-  it('wrong codes count toward the lockout; after 5 the step expires and the account is locked', async () => {
+  it('wrong codes count toward the lockout; after 5 the step expires and this device is locked', async () => {
     const admin = await createPlatformAdmin(ctx);
-    const { mfaCookie } = await startMfaLogin(ctx, admin.username, admin.password);
+    const ip = '198.51.100.20';
+    const { mfaCookie } = await startMfaLogin(ctx, admin.username, admin.password, ip);
     const valid = new Set([-1, 0, 1].map((o) => codeFor(admin.secret, o)));
     const wrongCode = ['000000', '111111', '222222', '333333'].find((c) => !valid.has(c))!;
     const statuses: number[] = [];
     for (let i = 0; i < 5; i += 1) {
-      statuses.push((await call(ctx, 'POST', '/api/auth/login/totp', { cookie: mfaCookie, body: { code: wrongCode } })).status);
+      statuses.push((await call(ctx, 'POST', '/api/auth/login/totp', { cookie: mfaCookie, body: { code: wrongCode }, ip })).status);
     }
     expect(statuses).toEqual([400, 400, 400, 400, 401]);
-    const locked = await call(ctx, 'POST', '/api/auth/login', { body: { login: admin.username, password: admin.password } });
+    const locked = await call(ctx, 'POST', '/api/auth/login', { body: { login: admin.username, password: admin.password }, ip });
     expect(locked.status).toBe(429);
     expect(locked.body.error).toBe('auth.locked');
+    // The real admin, elsewhere, is not locked out by someone else's guesses.
+    const elsewhere = await startMfaLogin(ctx, admin.username, admin.password, '198.51.100.21');
+    expect(elsewhere.next).toBe('totp');
   });
 });

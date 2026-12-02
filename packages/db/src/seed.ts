@@ -1,6 +1,7 @@
 /**
- * Development seed: creates the first platform administrator (username `admin`) with the password
- * from PLATFORM_ADMIN_PASSWORD. Only the Argon2id hash is stored; nothing is printed.
+ * Development seed: creates the first platform administrator with the username from
+ * PLATFORM_ADMIN_USERNAME (default `admin`; pick something less guessable outside a laptop) and the
+ * password from PLATFORM_ADMIN_PASSWORD. Only the Argon2id hash is stored; nothing is printed.
  *
  * Usage: pnpm db:seed
  */
@@ -22,9 +23,14 @@ async function main(): Promise<void> {
   if (password.length < 10) throw new Error('PLATFORM_ADMIN_PASSWORD must be at least 10 characters');
   const email = process.env.PLATFORM_ADMIN_EMAIL?.toLowerCase() || null;
   const name = process.env.PLATFORM_ADMIN_NAME ?? 'Platform admin';
+  const username = (process.env.PLATFORM_ADMIN_USERNAME || 'admin').toLowerCase();
+  // Same rule as usernames created in the app (packages/shared usernameSchema).
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+    throw new Error('PLATFORM_ADMIN_USERNAME: 3-40 characters, a-z 0-9 . _ - only');
+  }
 
   try {
-    const existing = await db.user.findUnique({ where: { username: 'admin' } });
+    const existing = await db.user.findUnique({ where: { username } });
     if (existing?.passwordHash) {
       console.log('Platform admin already exists — nothing to do.');
       return;
@@ -34,10 +40,10 @@ async function main(): Promise<void> {
       await db.user.update({ where: { id: existing.id }, data: { passwordHash, status: 'ACTIVE' } });
     } else {
       await db.user.create({
-        data: { email, name, username: 'admin', isPlatformAdmin: true, status: 'ACTIVE', passwordHash },
+        data: { email, name, username, isPlatformAdmin: true, status: 'ACTIVE', passwordHash },
       });
     }
-    console.log('Platform admin ready — sign in with username "admin" and PLATFORM_ADMIN_PASSWORD.');
+    console.log(`Platform admin ready: sign in with username "${username}" and PLATFORM_ADMIN_PASSWORD.`);
   } finally {
     await db.$disconnect();
   }

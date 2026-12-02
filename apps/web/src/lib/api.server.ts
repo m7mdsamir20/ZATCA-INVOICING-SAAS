@@ -1,6 +1,6 @@
 import 'server-only';
 import type { CurrentUser } from '@zatca/shared';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 
@@ -11,11 +11,18 @@ const API_URL = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000';
  * 401 → login, 403/404 → not found (we never reveal that something exists but is off-limits).
  */
 export async function apiGet<T>(path: string): Promise<T> {
-  const cookieHeader = (await cookies()).toString();
+  const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
+  // Pass on the browser's address (set by the reverse proxy) so the API rate-limits each user on
+  // their own, not everyone together as this server (SECURITY.md M2).
+  const forwardedFor = incoming.get('x-forwarded-for');
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api${path}`, {
-      headers: { cookie: cookieHeader, accept: 'application/json' },
+      headers: {
+        cookie: cookieStore.toString(),
+        accept: 'application/json',
+        ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+      },
       cache: 'no-store',
     });
   } catch (cause) {

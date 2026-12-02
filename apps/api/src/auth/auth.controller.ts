@@ -56,7 +56,7 @@ export class AuthController {
   @Post('login/enroll')
   @HttpCode(200)
   enrollStart(@Req() req: FastifyRequest): Promise<MfaEnrollment> {
-    return this.mfa.enrollStart(req.cookies?.[this.config.mfaCookieName]);
+    return this.mfa.enrollStart(req.cookies?.[this.config.mfaCookieName], loginMeta(req));
   }
 
   /** Confirms the app with one code; signs in and returns the recovery codes (shown once). */

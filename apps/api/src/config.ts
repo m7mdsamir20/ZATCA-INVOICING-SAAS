@@ -6,6 +6,8 @@ const schema = z.object({
   APP_ORIGIN: z.url(),
   API_PORT: z.coerce.number().int().default(4000),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(12),
+  /** Absolute session lifetime: sign in again after this many days, however active (SECURITY.md L2). */
+  SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   /** AES-256 key (base64 of 32 random bytes) for secrets stored in the database. */
   DATA_ENCRYPTION_KEY: z
     .string()

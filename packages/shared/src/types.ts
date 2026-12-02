@@ -8,6 +8,8 @@ export interface CurrentUser {
   email: string | null;
   locale: 'ar' | 'en';
   isPlatformAdmin: boolean;
+  /** The platform admin set this password: the user must choose their own before anything else. */
+  mustChangePassword: boolean;
   company: {
     id: string;
     nameAr: string;

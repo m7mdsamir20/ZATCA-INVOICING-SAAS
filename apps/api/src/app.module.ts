@@ -4,6 +4,7 @@ import { AuthController } from './auth/auth.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
 import { MfaService } from './auth/mfa.service.js';
+import { ThrottleService } from './auth/throttle.service.js';
 import { Public } from './auth/decorators.js';
 import { SessionService } from './auth/session.service.js';
 import { AuditService } from './common/audit.service.js';
@@ -52,6 +53,7 @@ export class AppModule {
         SessionService,
         AuthService,
         MfaService,
+        ThrottleService,
         SecretBox,
         CompaniesService,
         { provide: APP_GUARD, useClass: AuthGuard },
