@@ -46,53 +46,47 @@ afterAll(async () => {
   await ctx.close();
 });
 
-describe('bank accounts', () => {
-  it('creates, lists and updates an account; the IBAN is normalised', async () => {
-    const created = await call(ctx, 'POST', '/api/company/bank-accounts', {
+describe('bank account', () => {
+  it('starts empty, is filled once and then edited in place; the IBAN is normalised', async () => {
+    const empty = await call(ctx, 'GET', '/api/company/bank-account', { cookie: a.managerCookie });
+    expect(empty.status).toBe(200);
+    expect(empty.body).toBeNull();
+
+    const first = await call(ctx, 'PUT', '/api/company/bank-account', {
       cookie: a.managerCookie,
       body: bank('sa03 8000 0000 6080 1016 7519'),
     });
-    expect(created.status).toBe(201);
-    const list = (await call(ctx, 'GET', '/api/company/bank-accounts', { cookie: a.managerCookie })).body;
-    expect(list).toHaveLength(1);
-    expect(list[0].iban).toBe(IBAN_1);
-    expect(list[0].isActive).toBe(true);
+    expect(first.status).toBe(204);
+    const saved = (await call(ctx, 'GET', '/api/company/bank-account', { cookie: a.managerCookie })).body;
+    expect(saved).toMatchObject({ bankName: 'بنك تجريبي', iban: IBAN_1, accountNumber: '608010167519' });
 
-    const updated = await call(ctx, 'PUT', `/api/company/bank-accounts/${created.body.id}`, {
+    const second = await call(ctx, 'PUT', '/api/company/bank-account', {
       cookie: a.managerCookie,
-      body: bank(IBAN_1, { accountName: 'الحساب الجاري', accountNumber: '', isActive: false }),
+      body: bank(IBAN_2, { accountName: 'الحساب الجاري', accountNumber: '' }),
     });
-    expect(updated.status).toBe(204);
-    const after = (await call(ctx, 'GET', '/api/company/bank-accounts', { cookie: a.managerCookie })).body[0];
-    expect(after).toMatchObject({ accountName: 'الحساب الجاري', accountNumber: null, isActive: false });
+    expect(second.status).toBe(204);
+    const after = (await call(ctx, 'GET', '/api/company/bank-account', { cookie: a.managerCookie })).body;
+    expect(after).toMatchObject({ accountName: 'الحساب الجاري', iban: IBAN_2, accountNumber: null });
+    // Still exactly one row: the second save replaced the first instead of adding an account.
+    expect(await ctx.db.bankAccount.count({ where: { tenantId: a.id } })).toBe(1);
   });
 
-  it('rejects an invalid IBAN and a duplicate IBAN within the same company', async () => {
-    const bad = await call(ctx, 'POST', '/api/company/bank-accounts', {
+  it('rejects an invalid IBAN', async () => {
+    const bad = await call(ctx, 'PUT', '/api/company/bank-account', {
       cookie: a.managerCookie,
       body: bank('SA0480000000608010167519'),
     });
     expect(bad.status).toBe(400);
     expect(bad.body.fields.iban).toBe('iban.invalid');
-
-    const dup = await call(ctx, 'POST', '/api/company/bank-accounts', { cookie: a.managerCookie, body: bank(IBAN_1) });
-    expect(dup.status).toBe(409);
-    expect(dup.body.error).toBe('iban.taken');
-
-    // Another company may hold the same IBAN in its own records.
-    const other = await call(ctx, 'POST', '/api/company/bank-accounts', { cookie: b.managerCookie, body: bank(IBAN_1) });
-    expect(other.status).toBe(201);
   });
 
-  it('is isolated per company (404, not 403)', async () => {
-    const own = await call(ctx, 'POST', '/api/company/bank-accounts', { cookie: a.managerCookie, body: bank(IBAN_2) });
-    const res = await call(ctx, 'PUT', `/api/company/bank-accounts/${own.body.id}`, {
-      cookie: b.managerCookie,
-      body: bank(IBAN_2, { bankName: 'hijack' }),
-    });
-    expect(res.status).toBe(404);
-    const listB = (await call(ctx, 'GET', '/api/company/bank-accounts', { cookie: b.managerCookie })).body;
-    expect(listB.map((x: { id: string }) => x.id)).not.toContain(own.body.id);
+  it('is isolated per company', async () => {
+    const res = await call(ctx, 'PUT', '/api/company/bank-account', { cookie: b.managerCookie, body: bank(IBAN_1, { bankName: 'بنك ب' }) });
+    expect(res.status).toBe(204);
+    const accountA = (await call(ctx, 'GET', '/api/company/bank-account', { cookie: a.managerCookie })).body;
+    const accountB = (await call(ctx, 'GET', '/api/company/bank-account', { cookie: b.managerCookie })).body;
+    expect(accountA.bankName).toBe('بنك تجريبي');
+    expect(accountB.bankName).toBe('بنك ب');
   });
 });
 
@@ -182,8 +176,8 @@ describe('permissions', () => {
     });
     const viewer = await login(ctx, username, password);
     for (const [method, url, body] of [
-      ['GET', '/api/company/bank-accounts', undefined],
-      ['POST', '/api/company/bank-accounts', bank(IBAN_2)],
+      ['GET', '/api/company/bank-account', undefined],
+      ['PUT', '/api/company/bank-account', bank(IBAN_2)],
       ['GET', '/api/company/tax-rates', undefined],
       ['POST', '/api/company/tax-rates', { ratePercent: '5', effectiveFrom: dayFromToday(5) }],
     ] as const) {

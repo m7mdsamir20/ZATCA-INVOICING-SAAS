@@ -52,7 +52,6 @@ describe('bank account', () => {
   it('normalises spaces and case and checks the IBAN checksum', () => {
     const parsed = bankAccountSchema.parse({ bankName: 'بنك', accountName: 'الشركة', iban: 'sa03 8000 0000 6080 1016 7519' });
     expect(parsed.iban).toBe(valid);
-    expect(parsed.isActive).toBe(true);
     expect(bankAccountSchema.safeParse({ bankName: 'بنك', accountName: 'الشركة', iban: 'SA0480000000608010167519' }).success).toBe(false);
     expect(bankAccountSchema.safeParse({ bankName: 'بنك', accountName: 'الشركة', iban: 'GB0380000000608010167519' }).success).toBe(false);
   });

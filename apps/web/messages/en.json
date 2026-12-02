@@ -198,7 +198,7 @@
     "tabs": {
       "company": "Company",
       "branches": "Branches",
-      "bankAccounts": "Bank accounts",
+      "bankAccount": "Bank account",
       "taxRates": "VAT",
       "users": "Users",
       "roles": "Roles & permissions"
@@ -342,22 +342,18 @@
     "done": "Password changed.",
     "platformRole": "Platform administrator"
   },
-  "bankAccounts": {
-    "title": "Bank accounts",
-    "new": "New bank account",
+  "bankAccount": {
+    "title": "Bank account",
+    "hint": "Shown on invoices and receipt vouchers. The company has one account; editing it replaces the previous details.",
+    "empty": "The bank account hasn't been entered yet.",
+    "add": "Add bank account",
     "edit": "Edit bank account",
     "bankName": "Bank",
     "accountName": "Account name",
     "iban": "IBAN",
     "ibanHint": "SA followed by 22 digits; spaces are fine.",
     "accountNumber": "Account number",
-    "status": "Status",
-    "isActive": "Account is active",
-    "active": "Active",
-    "inactive": "Inactive",
-    "hint": "Active accounts appear on invoices and receipt vouchers. Accounts are deactivated, never deleted.",
-    "empty": "No bank accounts yet.",
-    "create": "Add account"
+    "lastUpdated": "Last updated {date}"
   },
   "taxRates": {
     "title": "VAT rates",

@@ -170,7 +170,6 @@ export const bankAccountSchema = z.object({
     .regex(/^[0-9A-Za-z-]{4,40}$/, 'accountNumber.invalid')
     .optional()
     .or(z.literal('').transform(() => undefined)),
-  isActive: z.boolean().default(true),
 });
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;
 

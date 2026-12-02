@@ -8,7 +8,7 @@ import { SessionService } from './auth/session.service.js';
 import { AuditService } from './common/audit.service.js';
 import { DatabaseService } from './common/database.service.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
-import { BankAccountsController } from './company/bank-accounts.controller.js';
+import { BankAccountController } from './company/bank-account.controller.js';
 import { BranchesController } from './company/branches.controller.js';
 import { ProfileController } from './company/profile.controller.js';
 import { RolesController } from './company/roles.controller.js';
@@ -38,7 +38,7 @@ export class AppModule {
         CompaniesController,
         ProfileController,
         BranchesController,
-        BankAccountsController,
+        BankAccountController,
         TaxRatesController,
         RolesController,
         UsersController,

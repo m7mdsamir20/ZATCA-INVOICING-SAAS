@@ -58,7 +58,7 @@ model Tenant {
   roles        Role[]
   users        User[]
   taxRates     TaxRate[]
-  bankAccounts BankAccount[]
+  bankAccount  BankAccount?
 
   @@index([vatNumber])
 }
@@ -204,21 +204,19 @@ model TaxRate {
   @@unique([tenantId, effectiveFrom])
 }
 
+/// The company's single bank account, printed on invoices and receipts (one per company, edited in place).
 model BankAccount {
   id            String  @id @default(cuid())
-  tenantId      String
+  tenantId      String  @unique
   bankName      String  @db.VarChar(120)
   accountName   String  @db.VarChar(120)
   iban          String  @db.VarChar(34)
   accountNumber String? @db.VarChar(40)
-  isActive      Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-
-  @@index([tenantId, isActive])
 }
 
 /// Append-only. The app user may INSERT/SELECT here; updates/deletes are blocked by a trigger.

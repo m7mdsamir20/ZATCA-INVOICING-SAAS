@@ -3,14 +3,14 @@ import { getTranslations } from 'next-intl/server';
 import { apiGet } from '@/lib/api.server';
 import { requireCompanyUser } from '@/lib/guards';
 import type { BankAccount } from '@/lib/types';
-import { BankAccounts } from './bank-accounts';
+import { BankAccountCard } from './bank-account';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations('bankAccounts'))('title') };
+  return { title: (await getTranslations('bankAccount'))('title') };
 }
 
-export default async function BankAccountsPage() {
+export default async function BankAccountPage() {
   await requireCompanyUser('settings.manage');
-  const accounts = await apiGet<BankAccount[]>('/company/bank-accounts');
-  return <BankAccounts accounts={accounts} />;
+  const account = await apiGet<BankAccount | null>('/company/bank-account');
+  return <BankAccountCard account={account} />;
 }

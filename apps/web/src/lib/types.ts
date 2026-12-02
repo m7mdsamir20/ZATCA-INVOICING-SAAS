@@ -94,14 +94,13 @@ export interface UserOptions {
   branches: NamedRef[];
 }
 
+/** The company's single bank account. */
 export interface BankAccount {
-  id: string;
   bankName: string;
   accountName: string;
   iban: string;
   accountNumber: string | null;
-  isActive: boolean;
-  createdAt: string;
+  updatedAt: string;
 }
 
 export type TaxRateState = 'current' | 'scheduled' | 'past';
