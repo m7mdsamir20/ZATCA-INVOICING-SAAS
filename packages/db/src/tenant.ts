@@ -26,7 +26,6 @@ const WHERE_OPS = new Set([
   'groupBy',
   'update',
   'updateMany',
-  'updateManyAndReturn',
   'delete',
   'deleteMany',
 ]);
@@ -111,8 +110,7 @@ export function forTenant(base: PrismaClient, tenantId: string) {
             case 'create':
               a.data = withTenantData(a.data, tenantId, model);
               return query(a);
-            case 'createMany':
-            case 'createManyAndReturn': {
+            case 'createMany': {
               const rows = Array.isArray(a.data) ? a.data : [a.data];
               a.data = rows.map((row) => withTenantData(row, tenantId, model));
               return query(a);

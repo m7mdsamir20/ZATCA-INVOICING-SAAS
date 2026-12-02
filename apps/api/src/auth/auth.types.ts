@@ -1,0 +1,26 @@
+import type { Permission } from '@zatca/shared';
+
+/** The authenticated caller, resolved from the session cookie on every request. */
+export interface AuthContext {
+  sessionId: string;
+  userId: string;
+  isPlatformAdmin: boolean;
+  /** null for platform administrators. */
+  tenantId: string | null;
+  roleKey: string | null;
+  permissions: ReadonlySet<Permission>;
+  /** Branches the user may work in. Owners get every branch of the company. */
+  branchIds: readonly string[];
+  ip: string;
+}
+
+/** A company user — tenantId is guaranteed. */
+export interface TenantAuth extends AuthContext {
+  tenantId: string;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    auth?: AuthContext;
+  }
+}
