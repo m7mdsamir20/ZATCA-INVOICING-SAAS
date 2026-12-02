@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { hashPassword } from '../auth/password.js';
 import {
   branchBody,
   call,
@@ -13,27 +12,19 @@ import {
 } from './helpers.js';
 
 let ctx: TestContext;
+let adminCookie: string;
 beforeAll(async () => {
   ctx = await createTestContext();
+  adminCookie = (await createPlatformAdmin(ctx)).cookie;
 });
 afterAll(async () => {
   await ctx.close();
 });
 
+/** A signed-up user with nothing else attached: the manager of a fresh company. */
 async function activeUser() {
-  const id = unique();
-  const password = testPassword();
-  await ctx.db.user.create({
-    data: {
-      name: 'Auth test',
-      username: `auth-${id}`,
-      email: `auth-${id}@example.test`,
-      isPlatformAdmin: true,
-      status: 'ACTIVE',
-      passwordHash: await hashPassword(password),
-    },
-  });
-  return { username: `auth-${id}`, email: `auth-${id}@example.test`, password };
+  const co = await createCompany(ctx, adminCookie);
+  return { username: co.managerUsername, email: co.managerEmail, password: co.managerPassword };
 }
 
 describe('login / session', () => {
@@ -45,7 +36,7 @@ describe('login / session', () => {
       headers: { origin: 'http://localhost:3000', 'content-type': 'application/json' },
       payload: JSON.stringify({ login: user.username, password: user.password }),
     });
-    expect(res.statusCode).toBe(204);
+    expect(res.statusCode).toBe(200);
     const raw = String(res.headers['set-cookie']);
     expect(raw).toMatch(/HttpOnly/i);
     expect(raw).toMatch(/SameSite=Lax/i);

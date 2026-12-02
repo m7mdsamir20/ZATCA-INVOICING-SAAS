@@ -3,6 +3,8 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createPrismaClient, type RawPrismaClient } from '@zatca/db';
 import { createApp } from '../app.js';
 import { hashPassword } from '../auth/password.js';
+import { currentStep, generateTotpSecret, totpCode } from '../auth/totp.js';
+import { SecretBox } from '../common/secret-box.js';
 import { loadConfig } from '../config.js';
 
 export const ORIGIN = 'http://localhost:3000';
@@ -46,7 +48,10 @@ export interface Res {
   // Tests assert on arbitrary response shapes; typing every body would only add noise.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
+  /** The first cookie the response set with a value (cleared cookies are skipped). */
   cookie?: string;
+  /** Every cookie the response set, by name ('' = cleared). */
+  cookies: Record<string, string>;
 }
 
 export async function call(
@@ -67,11 +72,14 @@ export async function call(
     ...(options.body !== undefined ? { payload: JSON.stringify(options.body) } : {}),
   });
   const setCookie = res.headers['set-cookie'];
-  const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+  const pairs = (Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : []).map((c) => c.split(';')[0]!);
+  const cookies = Object.fromEntries(pairs.map((p) => [p.slice(0, p.indexOf('=')), p.slice(p.indexOf('=') + 1)]));
+  const first = pairs.find((p) => !p.endsWith('='));
   return {
     status: res.statusCode,
     body: res.body ? safeJson(res.body) : undefined,
-    ...(raw ? { cookie: raw.split(';')[0] } : {}),
+    cookies,
+    ...(first ? { cookie: first } : {}),
   };
 }
 
@@ -85,31 +93,61 @@ function safeJson(text: string): unknown {
 
 export async function login(ctx: TestContext, loginName: string, password: string): Promise<string> {
   const res = await call(ctx, 'POST', '/api/auth/login', { body: { login: loginName, password } });
-  if (res.status !== 204 || !res.cookie) throw new Error(`login failed: ${res.status} ${JSON.stringify(res.body)}`);
+  if (res.status !== 200 || res.body?.next !== 'done' || !res.cookie) {
+    throw new Error(`login failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
   return res.cookie;
 }
 
-/** Creates an ACTIVE platform admin directly in the database (test-only credentials). */
-export async function createPlatformAdmin(ctx: TestContext): Promise<{ cookie: string }> {
+/** Password step of a 2FA sign-in: returns the `mfa=` cookie and what comes next. */
+export async function startMfaLogin(ctx: TestContext, loginName: string, password: string) {
+  const res = await call(ctx, 'POST', '/api/auth/login', { body: { login: loginName, password } });
+  if (res.status !== 200 || !res.cookies.mfa) throw new Error(`2FA login failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return { mfaCookie: `mfa=${res.cookies.mfa}`, next: res.body.next as 'totp' | 'enroll' };
+}
+
+/** A valid authenticator code `offset` steps from now (1 = the next 30 seconds). */
+export const codeFor = (secret: string, offset = 0) => totpCode(secret, currentStep() + offset);
+
+/**
+ * Creates an ACTIVE platform admin directly in the database (test-only credentials). With
+ * `enrolled` (default) the authenticator is already set up and the admin is signed in.
+ */
+export async function createPlatformAdmin(ctx: TestContext): Promise<{ cookie: string; username: string; password: string; secret: string; id: string }>;
+export async function createPlatformAdmin(ctx: TestContext, options: { enrolled: false }): Promise<{ username: string; password: string; id: string }>;
+export async function createPlatformAdmin(ctx: TestContext, options: { enrolled?: boolean } = {}) {
   const id = unique();
+  const username = `admin-${id}`;
   const password = testPassword();
-  await ctx.db.user.create({
+  const user = await ctx.db.user.create({
     data: {
       name: 'Test admin',
-      username: `admin-${id}`,
+      username,
       email: `admin-${id}@example.test`,
       isPlatformAdmin: true,
       status: 'ACTIVE',
       passwordHash: await hashPassword(password),
     },
   });
-  return { cookie: await login(ctx, `admin-${id}`, password) };
+  if (options.enrolled === false) return { username, password, id: user.id };
+
+  const secret = generateTotpSecret();
+  await ctx.db.user.update({
+    where: { id: user.id },
+    data: { totpSecretEnc: ctx.app.get(SecretBox).seal(secret, `totp:${user.id}`), totpEnabledAt: new Date() },
+  });
+  const { mfaCookie } = await startMfaLogin(ctx, username, password);
+  const res = await call(ctx, 'POST', '/api/auth/login/totp', { cookie: mfaCookie, body: { code: codeFor(secret) } });
+  if (res.status !== 200 || !res.cookies.sid) throw new Error(`2FA failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return { cookie: `sid=${res.cookies.sid}`, username, password, secret, id: user.id };
 }
 
 export interface TestCompany {
   id: string;
   managerCookie: string;
   managerUsername: string;
+  managerEmail: string;
+  managerPassword: string;
 }
 
 export async function createCompany(ctx: TestContext, adminCookie: string): Promise<TestCompany> {
@@ -125,11 +163,17 @@ export async function createCompany(ctx: TestContext, adminCookie: string): Prom
       crNumber: '1010101010',
       subscriptionStart: '2026-01-01',
       subscriptionEnd: '2099-12-31',
-      manager: { name: 'مدير اختبار', username: managerUsername, password },
+      manager: { name: 'مدير اختبار', username: managerUsername, email: `${managerUsername}@example.test`, password },
     },
   });
   if (res.status !== 201) throw new Error(`create company failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { id: res.body.id, managerUsername, managerCookie: await login(ctx, managerUsername, password) };
+  return {
+    id: res.body.id,
+    managerUsername,
+    managerEmail: `${managerUsername}@example.test`,
+    managerPassword: password,
+    managerCookie: await login(ctx, managerUsername, password),
+  };
 }
 
 export const branchBody = (name: string) => ({

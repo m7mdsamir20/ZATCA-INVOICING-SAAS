@@ -18,6 +18,23 @@ export interface CurrentUser {
   branches: { id: string; nameAr: string; nameEn: string }[];
 }
 
+/**
+ * Answer of every sign-in step: `done` = signed in; `totp` = enter the authenticator code;
+ * `enroll` = set up the authenticator app first (platform administrators must have one).
+ */
+export interface LoginStep {
+  next: 'done' | 'totp' | 'enroll';
+  /** Only right after setting up the authenticator: shown once, never again. */
+  recoveryCodes?: string[];
+}
+
+/** What the authenticator app needs: scan the QR code or type the secret by hand. */
+export interface MfaEnrollment {
+  secret: string;
+  otpauthUrl: string;
+  qrDataUrl: string;
+}
+
 export interface ApiErrorBody {
   error: string;
   /** Field → message key, for form validation errors. */

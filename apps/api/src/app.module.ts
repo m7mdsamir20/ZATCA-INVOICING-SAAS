@@ -3,10 +3,12 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
+import { MfaService } from './auth/mfa.service.js';
 import { Public } from './auth/decorators.js';
 import { SessionService } from './auth/session.service.js';
 import { AuditService } from './common/audit.service.js';
 import { DatabaseService } from './common/database.service.js';
+import { SecretBox } from './common/secret-box.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
 import { BankAccountController } from './company/bank-account.controller.js';
 import { BranchesController } from './company/branches.controller.js';
@@ -49,6 +51,8 @@ export class AppModule {
         AuditService,
         SessionService,
         AuthService,
+        MfaService,
+        SecretBox,
         CompaniesService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

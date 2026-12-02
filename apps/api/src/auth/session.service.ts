@@ -66,7 +66,9 @@ export class SessionService {
 
     const now = Date.now();
     const { user } = session;
-    if (session.expiresAt.getTime() <= now || user.status !== 'ACTIVE') {
+    // A platform admin session without a second factor can only predate 2FA: refuse it.
+    const missingMfa = user.isPlatformAdmin && !user.totpEnabledAt;
+    if (session.expiresAt.getTime() <= now || user.status !== 'ACTIVE' || missingMfa) {
       await this.db.platform.session.deleteMany({ where: { id } });
       return null;
     }

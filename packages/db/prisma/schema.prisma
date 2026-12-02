@@ -21,12 +21,12 @@ datasource db {
 
 /// A customer company on the platform — the hard isolation boundary.
 model Tenant {
-  id        String @id @default(cuid())
-  nameAr    String @db.VarChar(200)
-  nameEn    String @db.VarChar(200)
+  id        String  @id @default(cuid())
+  nameAr    String  @db.VarChar(200)
+  nameEn    String  @db.VarChar(200)
   /// 15 digits, starts and ends with 3. Not unique: VAT-group members share one number.
-  vatNumber String @db.VarChar(15)
-  crNumber  String @db.VarChar(10)
+  vatNumber String  @db.VarChar(15)
+  crNumber  String  @db.VarChar(10)
   otherId   String? @db.VarChar(40)
   phone     String? @db.VarChar(30)
   email     String? @db.VarChar(190)
@@ -54,11 +54,11 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branches     Branch[]
-  roles        Role[]
-  users        User[]
-  taxRates     TaxRate[]
-  bankAccount  BankAccount?
+  branches    Branch[]
+  roles       Role[]
+  users       User[]
+  taxRates    TaxRate[]
+  bankAccount BankAccount?
 
   @@index([vatNumber])
 }
@@ -133,28 +133,37 @@ model User {
   isPlatformAdmin Boolean @default(false)
   roleId          String?
 
-  name     String  @db.VarChar(120)
-  username String  @unique @db.VarChar(40)
+  name         String  @db.VarChar(120)
+  username     String  @unique @db.VarChar(40)
   /// Contact only (no mail is sent). Optional; unique when present. Also accepted at login.
-  email    String? @unique @db.VarChar(190)
-  phone    String? @db.VarChar(20)
+  email        String? @unique @db.VarChar(190)
+  phone        String? @db.VarChar(20)
   /// Argon2id hash. Set by whoever creates the account; the user can change it any time.
   passwordHash String? @db.VarChar(255)
   /// ACTIVE | DISABLED
-  status   String  @default("ACTIVE") @db.VarChar(20)
-  locale   String  @default("ar") @db.VarChar(5)
+  status       String  @default("ACTIVE") @db.VarChar(20)
+  locale       String  @default("ar") @db.VarChar(5)
 
   failedLogins Int       @default(0)
   lockedUntil  DateTime?
   lastLoginAt  DateTime?
 
+  /// Authenticator-app (TOTP) secret, AES-256-GCM encrypted (apps/api/src/common/secret-box.ts).
+  /// Required for platform administrators: they cannot sign in without it.
+  totpSecretEnc String?   @db.VarChar(255)
+  totpEnabledAt DateTime?
+  /// Last accepted 30-second step, so a code cannot be replayed.
+  totpLastStep  Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant   Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  role     Role?        @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  branches UserBranch[]
-  sessions Session[]
+  tenant          Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  role            Role?            @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  branches        UserBranch[]
+  sessions        Session[]
+  recoveryCodes   RecoveryCode[]
+  loginChallenges LoginChallenge[]
 
   @@index([tenantId, status])
   @@index([roleId])
@@ -174,6 +183,38 @@ model UserBranch {
 }
 
 /// Server-side session. `id` is the SHA-256 of the cookie token — the token itself is never stored.
+/// One-time recovery codes for a user's second factor (only a SHA-256 hash is stored).
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String    @unique @db.Char(64)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// The step between a correct password and the second factor (5 minutes, a few attempts).
+/// The id is the SHA-256 of the token in the `mfa` cookie.
+model LoginChallenge {
+  id        String   @id @db.Char(64)
+  userId    String
+  /// totp | enroll
+  purpose   String   @db.VarChar(10)
+  /// Enrollment only: the new secret (encrypted) until the user confirms a code from it.
+  secretEnc String?  @db.VarChar(255)
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model Session {
   id         String   @id @db.Char(64)
   userId     String
@@ -188,7 +229,6 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
-
 
 /// VAT rates are data, not code: a new rate is a new row with its own effective date.
 model TaxRate {

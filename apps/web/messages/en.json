@@ -58,7 +58,8 @@
     "auth": {
       "required": "Your session ended. Sign in again.",
       "invalid": "Wrong username or password.",
-      "locked": "Sign-in is paused after repeated wrong attempts. Try again in 15 minutes."
+      "locked": "Sign-in is paused after repeated wrong attempts. Try again in 15 minutes.",
+      "mfaExpired": "The verification step timed out. Sign in again."
     },
     "rate_limited": "Too many requests. Wait a minute and try again.",
     "csrf": {
@@ -131,6 +132,9 @@
       "invalid": "Use a rate from 0 to 100 with at most two decimals.",
       "dateTaken": "Another rate already starts on this date.",
       "alreadyEffective": "A rate that has already taken effect can’t be deleted."
+    },
+    "mfa": {
+      "invalid": "That code is wrong or was already used."
     }
   },
   "auth": {
@@ -141,7 +145,27 @@
     "submit": "Sign in",
     "submitting": "Signing in…",
     "forgot": "Forgot your password? Ask your company manager to set a new one for you.",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "mfa": {
+      "codeTitle": "Verification code",
+      "codeLead": "Enter the 6-digit code from the authenticator app on your phone.",
+      "code": "Verification code",
+      "recoveryHint": "Don't have your phone? Enter one of your recovery codes instead.",
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "enrollTitle": "Turn on two-step sign-in",
+      "enrollLead": "The platform admin account needs an authenticator app on your phone (such as Google Authenticator or Microsoft Authenticator). Scan the code with the app, then enter the code it shows.",
+      "qrAlt": "QR code to add this account to an authenticator app",
+      "manual": "Can't scan? Enter this key in the app by hand:",
+      "loadingQr": "Preparing the code…",
+      "enable": "Turn on",
+      "codesTitle": "Recovery codes",
+      "codesLead": "Keep these codes somewhere safe. Each one signs you in once if you lose your phone. They won't be shown again.",
+      "copy": "Copy codes",
+      "copied": "Copied",
+      "continue": "I've saved them — continue",
+      "back": "Back"
+    }
   },
   "shell": {
     "language": "العربية",

@@ -71,6 +71,18 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/**
+ * Second sign-in step: a 6-digit code from the authenticator app, or one of the one-time
+ * recovery codes (XXXX-XXXX-XXXX-XXXX; dashes and spaces are ignored).
+ */
+export const mfaCodeSchema = z.object({
+  code: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, '').toUpperCase())
+    .pipe(z.string().regex(/^(\d{6}|[A-Z2-7]{16})$/, 'mfa.invalid')),
+});
+export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
+
 /** A user changing their own password. */
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(128),
