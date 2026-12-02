@@ -61,6 +61,8 @@ const randomIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 25
 
 export interface Res {
   status: number;
+  // Tests assert on arbitrary response shapes; typing every body would only add noise.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
   cookie?: string;
 }

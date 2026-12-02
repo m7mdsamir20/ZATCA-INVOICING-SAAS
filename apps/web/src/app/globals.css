@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — see docs/DESIGN.md.
+ * Cool ledger paper, white working sheet, one deep ledger-green for action.
+ * Status colours are reserved for document / ZATCA states and never used decoratively.
+ */
+@theme {
+  --font-sans: var(--font-plex-arabic), system-ui, sans-serif;
+
+  --color-paper: #f3f5f1;
+  --color-sheet: #ffffff;
+  --color-ink: #18211e;
+  --color-muted: #5f6b66;
+  --color-rule: #d9dfd9;
+  --color-rule-strong: #b9c3bc;
+  --color-ledger: #0f5c4f;
+  --color-ledger-hover: #0b4a3f;
+  --color-ledger-tint: #e4efea;
+
+  --color-st-draft: #5b6670;
+  --color-st-pending: #9a5507;
+  --color-st-ok: #1f7a3f;
+  --color-st-info: #0e6e7e;
+  --color-st-bad: #b42318;
+
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+  /* Amounts, dates, VAT numbers line up in columns. */
+  .num,
+  td,
+  input {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ledger);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* The memorable element: a status reads like an ink stamp on a ledger — double ruled, tinted. */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.05rem 0.55rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 0 0 2px var(--color-sheet), inset 0 0 0 3px color-mix(in oklab, currentColor 35%, transparent);
+    background: color-mix(in oklab, currentColor 7%, var(--color-sheet));
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+}
+
+@layer components {
+  /* Sign-in side panel: faint ledger ruling on the brand green, with a single margin rule. */
+  .ledger-panel {
+    background-image:
+      linear-gradient(to bottom, transparent 0 calc(100% - 1px), rgb(255 255 255 / 0.07) calc(100% - 1px)),
+      linear-gradient(to left, transparent 0 calc(100% - 4.5rem), rgb(255 255 255 / 0.16) calc(100% - 4.5rem) calc(100% - 4.5rem + 1px), transparent calc(100% - 4.5rem + 1px));
+    background-size: 100% 2.25rem, 100% 100%;
+  }
+}

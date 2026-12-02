@@ -52,6 +52,15 @@ describe('company isolation (A cannot see or touch B, and vice versa)', () => {
     expect(users.map((x: { id: string }) => x.id)).not.toContain(userA);
   });
 
+  it('offers only its own roles and branches in the user form options', async () => {
+    const own = (await call(ctx, 'GET', '/api/company/users/options', { cookie: a.managerCookie })).body;
+    const other = (await call(ctx, 'GET', '/api/company/users/options', { cookie: b.managerCookie })).body;
+    expect(own.branches.map((x: { id: string }) => x.id)).toContain(branchA);
+    expect(other.branches.map((x: { id: string }) => x.id)).not.toContain(branchA);
+    const ownRoleIds = new Set(own.roles.map((x: { id: string }) => x.id));
+    expect(other.roles.some((x: { id: string }) => ownRoleIds.has(x.id))).toBe(false);
+  });
+
   it('answers 404 (not 403) for another company’s records', async () => {
     for (const [method, url, body] of [
       ['GET', `/api/company/branches/${branchA}`, undefined],

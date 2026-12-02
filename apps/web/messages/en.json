@@ -1,0 +1,331 @@
+{
+  "app": {
+    "platformName": "Platform admin"
+  },
+  "nav": {
+    "home": "Home",
+    "invoices": "Invoices",
+    "notes": "Credit & debit notes",
+    "receipts": "Receipt vouchers",
+    "customers": "Customers",
+    "projects": "Projects",
+    "purchaseOrders": "Purchase orders",
+    "reports": "Reports",
+    "settings": "Settings",
+    "support": "Support",
+    "companies": "Companies",
+    "tickets": "Support tickets",
+    "masterdata": "Master data",
+    "mainMenu": "Main menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "back": "Back",
+    "edit": "Edit",
+    "delete": "Delete",
+    "open": "Open",
+    "actions": "Actions",
+    "optional": "optional",
+    "none": "—",
+    "yes": "Yes",
+    "no": "No",
+    "never": "Never signed in",
+    "loading": "Loading…",
+    "confirm": "Confirm",
+    "arabic": "Arabic",
+    "english": "English"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "INVITED": "Waiting for password",
+    "DISABLED": "Disabled",
+    "SUSPENDED": "Suspended",
+    "branchActive": "Active",
+    "branchInactive": "Inactive"
+  },
+  "errors": {
+    "title": "That didn't go through",
+    "validation": "Check the highlighted fields.",
+    "invalid": "This value isn't valid.",
+    "not_found": "This item doesn't exist.",
+    "forbidden": "You don't have permission for this.",
+    "platform_admin": "This screen is for company accounts.",
+    "auth": {
+      "required": "Your session ended. Sign in again.",
+      "invalid": "Wrong username or password.",
+      "locked": "Sign-in is paused after repeated wrong attempts. Try again in 15 minutes."
+    },
+    "rate_limited": "Too many requests. Wait a minute and try again.",
+    "csrf": {
+      "origin": "The request was blocked for security reasons. Reload the page and try again."
+    },
+    "unsupported_media_type": "The request was blocked for security reasons. Reload the page and try again.",
+    "token": {
+      "invalid": "This link is invalid, expired or already used. Ask your company manager for a new one."
+    },
+    "username": {
+      "taken": "This username is already taken.",
+      "invalid": "3–40 characters: lowercase letters, digits and . _ -"
+    },
+    "email": {
+      "taken": "This email is already in use.",
+      "invalid": "Enter a valid email address."
+    },
+    "conflict": {
+      "duplicate": "This record already exists."
+    },
+    "role": {
+      "system": "The company manager role is fixed and can't be edited.",
+      "inUse": "Users still have this role. Move them to another role first.",
+      "notFound": "Choose a role."
+    },
+    "user": {
+      "selfLockout": "You can't disable your own account or change your own role.",
+      "lastOwner": "At least one active company manager must remain.",
+      "notInvited": "This user has already activated their account.",
+      "notActive": "Password reset is only available for active accounts."
+    },
+    "branches": {
+      "required": "Choose at least one branch.",
+      "notFound": "One of the chosen branches doesn't exist."
+    },
+    "vatNumber": {
+      "invalid": "VAT number is 15 digits, starting and ending with 3."
+    },
+    "crNumber": {
+      "invalid": "Commercial registration is 10 digits."
+    },
+    "phone": {
+      "invalid": "Mobile as 05XXXXXXXX or +9665XXXXXXXX"
+    },
+    "password": {
+      "tooShort": "Use at least 10 characters.",
+      "tooLong": "This password is too long.",
+      "mismatch": "The passwords don't match."
+    },
+    "buildingNumber": {
+      "invalid": "Building number is 4 digits."
+    },
+    "postalCode": {
+      "invalid": "Postal code is 5 digits."
+    },
+    "subscription": {
+      "endBeforeStart": "Subscription end must be after its start."
+    },
+    "internal": "Something went wrong. Try again.",
+    "network": "Couldn't reach the server. Check your connection and try again."
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "loginLead": "Use your username or email.",
+    "login": "Username or email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "forgot": "Forgot your password? Ask your company manager to send a reset link.",
+    "setTitle": "Set your password",
+    "setLead": "Choose at least 10 characters. A long phrase is easier to remember and harder to guess.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "setSubmit": "Save password",
+    "setDone": "Password saved. You can sign in now.",
+    "goToLogin": "Go to sign in",
+    "missingToken": "This link is incomplete. Open the link from the email as it is, or ask for a new one.",
+    "logout": "Sign out"
+  },
+  "shell": {
+    "language": "العربية",
+    "languageLabel": "Change language",
+    "account": "Account",
+    "branches": "Branches",
+    "allBranches": "All branches"
+  },
+  "comingSoon": {
+    "title": "This screen isn't built yet",
+    "body": "It will arrive in a later milestone of the approved plan."
+  },
+  "home": {
+    "greeting": "Welcome, {name}",
+    "lead": "A summary of invoices and their ZATCA status will appear here once invoicing is live.",
+    "setupTitle": "Set up the company",
+    "setupProfile": "Complete the company details and national address",
+    "setupBranches": "Add branches",
+    "setupUsers": "Add users and set their permissions"
+  },
+  "companies": {
+    "title": "Companies",
+    "new": "New company",
+    "empty": "No companies yet. Create the first company and its manager account.",
+    "name": "Company",
+    "nameAr": "Company name (Arabic)",
+    "nameEn": "Company name (English)",
+    "vatNumber": "VAT number",
+    "crNumber": "Commercial registration",
+    "branches": "Branches",
+    "users": "Users",
+    "status": "Status",
+    "subscription": "Subscription",
+    "subscriptionStart": "Subscription start",
+    "subscriptionEnd": "Subscription end",
+    "createdAt": "Created",
+    "companySection": "Company details",
+    "managerSection": "Company manager account",
+    "managerHint": "The manager gets an email with a link to set their password, valid for 72 hours.",
+    "managerName": "Name",
+    "managerUsername": "Username",
+    "managerEmail": "Email",
+    "managerPhone": "Mobile",
+    "create": "Create company",
+    "created": "Company created and the manager was invited.",
+    "managers": "Company manager",
+    "lastLogin": "Last sign-in",
+    "resendInvite": "Resend invite",
+    "inviteSent": "Invite sent.",
+    "subscriptionSection": "Subscription and status",
+    "statusActive": "Active",
+    "statusSuspended": "Suspended",
+    "suspendHint": "Suspending a company signs all its users out immediately and blocks sign-in.",
+    "saveSubscription": "Save subscription",
+    "expired": "Expired"
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "company": "Company",
+      "branches": "Branches",
+      "users": "Users",
+      "roles": "Roles & permissions"
+    }
+  },
+  "profile": {
+    "identity": "Identity",
+    "contact": "Contact",
+    "address": "National address",
+    "phases": "E-invoicing phases",
+    "subscription": "Subscription",
+    "nameAr": "Name (Arabic)",
+    "nameEn": "Name (English)",
+    "vatNumber": "VAT number",
+    "vatLocked": "Bound to the ZATCA certificates; only the platform can change it.",
+    "crNumber": "Commercial registration",
+    "otherId": "Other ID",
+    "phone": "Phone",
+    "email": "Email",
+    "website": "Website",
+    "phase1StartDate": "Phase 1 start",
+    "phase2StartDate": "Phase 2 (integration) start",
+    "subscriptionPeriod": "{start} to {end}"
+  },
+  "address": {
+    "city": "City",
+    "cityEn": "City (English)",
+    "region": "Region",
+    "regionEn": "Region (English)",
+    "district": "District",
+    "street": "Street",
+    "streetEn": "Street (English)",
+    "buildingNumber": "Building number",
+    "postalCode": "Postal code"
+  },
+  "branches": {
+    "title": "Branches",
+    "new": "New branch",
+    "empty": "No branches yet. Each branch connects to ZATCA on its own and numbers its invoices separately.",
+    "name": "Branch",
+    "nameAr": "Branch name (Arabic)",
+    "nameEn": "Branch name (English)",
+    "crNumber": "Branch commercial registration",
+    "city": "City",
+    "zatca": "ZATCA connection",
+    "notLinked": "Not connected",
+    "invoiceNumberStart": "First invoice number",
+    "invoiceNumberHint": "If this branch issued invoices in a previous system, start from the next number after the last one.",
+    "isActive": "Branch is active",
+    "basics": "Branch details",
+    "numbering": "Numbering",
+    "linkLater": "Connecting to ZATCA happens from the branch page once the integration milestone ships.",
+    "created": "Branch added.",
+    "create": "Add branch"
+  },
+  "users": {
+    "title": "Users",
+    "new": "New user",
+    "name": "Name",
+    "username": "Username",
+    "usernameFixed": "Can't be changed after creation.",
+    "email": "Email",
+    "phone": "Mobile",
+    "role": "Role",
+    "branches": "Allowed branches",
+    "allBranchesOwner": "The company manager sees every branch.",
+    "noBranches": "Add a branch first from the Branches tab.",
+    "status": "Status",
+    "lastLogin": "Last sign-in",
+    "inviteHint": "The user gets an email with a link to set their own password. Nobody else ever sees it.",
+    "created": "User created and invited.",
+    "resendInvite": "Resend invite",
+    "inviteSent": "Invite sent.",
+    "resetPassword": "Send password reset link",
+    "resetSent": "The link was sent to the user's email.",
+    "access": "Permissions and branches",
+    "account": "Account",
+    "statusActive": "Active",
+    "statusDisabled": "Disabled",
+    "you": "You",
+    "create": "Add user"
+  },
+  "roles": {
+    "title": "Roles & permissions",
+    "new": "New role",
+    "name": "Role",
+    "nameAr": "Role name (Arabic)",
+    "nameEn": "Role name (English)",
+    "permissions": "Permissions",
+    "users": "Users",
+    "system": "Fixed",
+    "systemHint": "The company manager role has every permission and can't be edited.",
+    "created": "Role added.",
+    "deleteConfirm": "Delete this role?",
+    "deleted": "Role deleted.",
+    "create": "Add role"
+  },
+  "permissions": {
+    "documents": {
+      "view": "View invoices and notes",
+      "manage": "Create and edit invoices and notes before approval",
+      "approve": "Approve invoices and notes (sends to ZATCA)",
+      "delete": "Delete any draft",
+      "deleteOwn": "Delete only drafts they created"
+    },
+    "receipts": {
+      "manage": "Receipt vouchers"
+    },
+    "masterdata": {
+      "manage": "Customers, projects and purchase orders"
+    },
+    "reports": {
+      "view": "Reports"
+    },
+    "settings": {
+      "manage": "Settings, branches, ZATCA connection and VAT"
+    },
+    "users": {
+      "manage": "Users and permissions"
+    }
+  },
+  "authPanel": {
+    "kicker": "E-invoicing platform",
+    "title": "Invoices compliant with ZATCA Phase 2",
+    "lead": "Issue invoices and notes in one place; they go to ZATCA automatically on approval.",
+    "point1": "Direct Fatoora integration for every branch with its own certificate",
+    "point2": "Standard and simplified invoices, credit and debit notes",
+    "point3": "Permissions per user by role and branch",
+    "point4": "Bilingual Arabic and English invoices with QR code",
+    "footer": "Each company’s data is fully isolated from every other company."
+  }
+}

@@ -36,9 +36,10 @@
 | `PROMPT.md` (المتطلبات) | ✅ موجود |
 | `CLAUDE.md` (الخطة والقواعد) | ✅ ده |
 | M0 — حصر صفحات نظام APEX (`docs/PAGE_INVENTORY.md`) | ✅ 2026-12-01 (30 صفحة، قراءة فقط) |
-| M0 — خطة الشاشات (`docs/UI_PLAN.md`) | 📝 مسودة — اتحسم 2026-12-02: لا Excel، يتضاف رصيد العميل + طباعة سند القبض + ملخص الضريبة، الاعتماد بالصلاحية بس، الإشعارات على الفواتير المقبولة بس، المرتجع = إشعار دائن بنوع "مرتجع" في شاشة واحدة (الطريقة 2). **فاضل: الاعتماد النهائي للخطة كلها** |
+| M0 — خطة الشاشات (`docs/UI_PLAN.md`) | ✅ اتعتمدت 2026-12-02 (لا Excel، رصيد العميل + طباعة سند القبض + ملخص الضريبة، الاعتماد بالصلاحية بس، الإشعارات على المقبولة بس، المرتجع = إشعار دائن بنوع "مرتجع" — الطريقة 2) |
 | M0 — شكل الطباعة | ⏳ المستخدم هيبعت شكل الفاتورة المطلوب (صورة/PDF) |
-| أي كود | ⛔ متوقف لحد الاعتماد |
+| M1 — الأساس | 🔨 شغّال: monorepo + Docker + MariaDB/Prisma + عزل الشركات + auth/sessions + RBAC + API الشركات/الفروع/المستخدمين/الأدوار (33 تيست) + الواجهة (دخول، دعوة، القائمة، الإعدادات، الشركات) + CI. **فاضل:** شاشتي الحسابات البنكية ونسب الضريبة، ومراجعة أمنية شاملة لـ M1 |
+| الهوية البصرية | ✅ `docs/DESIGN.md` — ألوان وخط بس، **مفيش اسم ولا لوجو للنظام** (قرار المستخدم 2026-12-02) |
 
 > حدّث الجدول ده في آخر كل مرحلة.
 
@@ -294,7 +295,20 @@ production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, 
 ---
 
 ## 9. أوامر التطوير
-> تتملأ في M1 لما الـ monorepo يتعمل (dev, test, lint, typecheck, db:migrate, sdk:validate).
+```
+pnpm infra:up                      # MariaDB (3307) + Redis (6380) + Mailpit (SMTP 1025 / UI 8025)
+pnpm db:deploy                     # migrations (غير مدمّرة). db:migrate لإنشاء migration جديدة
+pnpm db:seed                       # مدير المنصة (admin) + رابط دعوة في Mailpit
+pnpm --filter @zatca/api dev       # API على 127.0.0.1:4000 (tsc-watch)
+pnpm --filter @zatca/web dev       # الواجهة على localhost:3000 (/api بيتحوّل للـ API)
+pnpm lint | pnpm typecheck | pnpm test   # التيستات على zatca_test حقيقية
+```
+- `.claude/launch.json` فيه `api` و `web` لتشغيلهم من الـ preview.
+- المشروع جوه OneDrive: ما تستخدمش `node --watch` على `dist` (OneDrive بيلمس الملفات فيعيد التشغيل كل
+  شوية) — عشان كده الـ API بيستخدم `tsc-watch --onSuccess`.
+- استخدم `127.0.0.1` مش `localhost` في الـ URLs الداخلية (Node بيجرب `::1` الأول و Docker على IPv4).
+- `next-intl`: مفاتيح الرسائل ما ينفعش يكون فيها `.` — الأخطاء والصلاحيات متخزنة nested
+  (`errors.auth.invalid`, `permissions.documents.view`).
 
 ## 10. Definition of Done لأي مهمة
 - [ ] مطابقة لـ `UI_PLAN.md` المعتمد — مفيش صفحة/حقل زيادة.

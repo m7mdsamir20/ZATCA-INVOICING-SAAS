@@ -45,6 +45,21 @@ export class UsersController {
     return users.map(shape);
   }
 
+  /** Choices for the user form: a user manager needs the roles and branches without settings.manage. */
+  @Get('options')
+  async options(@Tenant() auth: TenantAuth) {
+    const db = this.db.tenant(auth.tenantId);
+    const [roles, branches] = await Promise.all([
+      db.role.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, key: true, nameAr: true, nameEn: true } }),
+      db.branch.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, nameAr: true, nameEn: true },
+      }),
+    ]);
+    return { roles, branches };
+  }
+
   @Get(':id')
   async get(@Param('id') id: string, @Tenant() auth: TenantAuth) {
     const user = await this.db.tenant(auth.tenantId).user.findFirst({ where: { id: parseId(id) }, select: USER_SELECT });

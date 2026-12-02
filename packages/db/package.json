@@ -23,11 +23,11 @@
     "@prisma/adapter-mariadb": "7.10.1",
     "@prisma/client": "7.10.1",
     "@zatca/shared": "workspace:*",
-    "nodemailer": "^7.0.10"
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",
-    "@types/nodemailer": "^7.0.4",
+    "@types/nodemailer": "^8.0.2",
     "prisma": "7.10.1"
   }
 }
