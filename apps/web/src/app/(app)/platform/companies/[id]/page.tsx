@@ -6,7 +6,8 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { requirePlatformAdmin } from '@/lib/guards';
 import type { CompanyDetail } from '@/lib/types';
 import { CompanyStatus } from '../company-status';
-import { ResendInviteButton, SubscriptionForm } from './company-actions';
+import { SetPasswordForm } from '@/components/set-password-form';
+import { SubscriptionForm } from './company-actions';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> };
 
@@ -65,7 +66,6 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                 <Th>{t('users.email')}</Th>
                 <Th>{t('users.status')}</Th>
                 <Th>{t('users.lastLogin')}</Th>
-                <Th />
               </tr>
             </thead>
             <tbody>
@@ -75,19 +75,24 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                   <Td>
                     <span dir="ltr">{m.username}</span>
                   </Td>
+                  <Td>{m.email ? <span dir="ltr">{m.email}</span> : t('common.none')}</Td>
                   <Td>
-                    <span dir="ltr">{m.email}</span>
-                  </Td>
-                  <Td>
-                    <Stamp tone={m.status === 'ACTIVE' ? 'ok' : m.status === 'INVITED' ? 'pending' : 'bad'}>{t(`status.${m.status}`)}</Stamp>
+                    <Stamp tone={m.status === 'ACTIVE' ? 'ok' : 'bad'}>{t(`status.${m.status}`)}</Stamp>
                   </Td>
                   <Td>{m.lastLoginAt ? formatDateTime(m.lastLoginAt, locale) : t('common.never')}</Td>
-                  <Td className="text-end">{m.status === 'INVITED' && <ResendInviteButton companyId={company.id} userId={m.id} />}</Td>
                 </tr>
               ))}
             </tbody>
           </Table>
         </Sheet>
+
+        {company.managers.map((m) => (
+          <SetPasswordForm
+            key={m.id}
+            endpoint={`/platform/companies/${company.id}/managers/${m.id}/password`}
+            title={t('password.setTitleFor', { name: m.name })}
+          />
+        ))}
 
         <Sheet>
           <SubscriptionForm

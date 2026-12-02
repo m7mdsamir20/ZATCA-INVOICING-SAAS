@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const isDev = process.env.NODE_ENV === 'development';
 /** Must match the API's cookie name (apps/api/src/config.ts). */
 const SESSION_COOKIE = isDev ? 'sid' : '__Host-sid';
-const PUBLIC_PATHS = ['/login', '/set-password'];
+const PUBLIC_PATHS = ['/login'];
 
 /**
  * Runs before every page render:

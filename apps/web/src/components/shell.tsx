@@ -2,6 +2,7 @@
 
 import * as Dialog from '@radix-ui/react-dialog';
 import {
+  CircleUserRound,
   BarChart3,
   Building2,
   ClipboardList,
@@ -99,15 +100,23 @@ export function Shell({ nav, context, userName, roleName, children }: ShellProps
 
           <div className="flex items-center gap-1 sm:gap-3">
             <LocaleSwitch />
-            <div className="hidden text-end leading-tight sm:block">
-              <div className="text-sm font-medium">{userName}</div>
-              {roleName && <div className="text-xs text-muted">{roleName}</div>}
-            </div>
+            <Link
+              href="/account"
+              title={t('shell.account')}
+              aria-label={t('shell.account')}
+              className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-paper"
+            >
+              <CircleUserRound className="size-5 text-muted sm:hidden" aria-hidden />
+              <span className="hidden text-end leading-tight sm:block">
+                <span className="block text-sm font-medium">{userName}</span>
+                {roleName && <span className="block text-xs text-muted">{roleName}</span>}
+              </span>
+            </Link>
             <LogoutButton />
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[78rem] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="w-full min-w-0 px-4 py-5 sm:px-6">{children}</main>
       </div>
     </div>
   );

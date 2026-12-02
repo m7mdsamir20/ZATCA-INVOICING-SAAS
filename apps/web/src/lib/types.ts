@@ -1,6 +1,6 @@
 /** Response shapes of the API endpoints the web app reads (dates arrive as ISO strings). */
 
-export type UserStatus = 'INVITED' | 'ACTIVE' | 'DISABLED';
+export type UserStatus = 'ACTIVE' | 'DISABLED';
 export type TenantStatus = 'ACTIVE' | 'SUSPENDED';
 
 export interface CompanyRow {
@@ -18,7 +18,7 @@ export interface CompanyRow {
 
 export interface CompanyDetail extends CompanyRow {
   crNumber: string;
-  managers: { id: string; name: string; username: string; email: string; status: UserStatus; lastLoginAt: string | null }[];
+  managers: { id: string; name: string; username: string; email: string | null; status: UserStatus; lastLoginAt: string | null }[];
 }
 
 export interface CompanyProfile {
@@ -80,7 +80,7 @@ export interface UserRow {
   id: string;
   name: string;
   username: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   status: UserStatus;
   lastLoginAt: string | null;

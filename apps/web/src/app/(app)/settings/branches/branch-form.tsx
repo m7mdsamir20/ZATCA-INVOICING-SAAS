@@ -34,7 +34,6 @@ export function BranchForm({ branch }: { branch?: Branch }) {
           <TextField name="nameAr" label={t('branches.nameAr')} required defaultValue={branch?.nameAr ?? ''} />
           <TextField name="nameEn" label={t('branches.nameEn')} required dir="ltr" defaultValue={branch?.nameEn ?? ''} />
           <TextField name="crNumber" label={t('branches.crNumber')} optional inputMode="numeric" maxLength={10} dir="ltr" defaultValue={branch?.crNumber ?? ''} />
-          <div className="hidden sm:block" />
           <CheckboxField name="isActive" label={t('branches.isActive')} defaultChecked={branch?.isActive ?? true} />
         </Section>
         <AddressSection defaults={branch ?? {}} />

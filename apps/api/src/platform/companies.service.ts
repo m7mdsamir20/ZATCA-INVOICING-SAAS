@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { OWNER_ROLE_KEY, ROLE_PRESETS, type CreateCompanyInput, type UpdateSubscriptionInput } from '@zatca/shared';
+import { hashPassword } from '../auth/password.js';
 import { AuditService } from '../common/audit.service.js';
 import { DatabaseService } from '../common/database.service.js';
 import { conflict, notFound } from '../common/errors.js';
 import { AuthService } from '../auth/auth.service.js';
 import type { AuthContext } from '../auth/auth.types.js';
-import { SessionService } from '../auth/session.service.js';
 
 /** Saudi VAT has been 15% since 2020-07-01; each company starts with it and can add new rates. */
 const DEFAULT_VAT = { ratePercent: '15.00', effectiveFrom: new Date('2020-07-01T00:00:00Z') };
@@ -21,7 +21,6 @@ export class CompaniesService {
   constructor(
     private readonly db: DatabaseService,
     private readonly auth: AuthService,
-    private readonly sessions: SessionService,
     private readonly audit: AuditService,
   ) {}
 
@@ -68,15 +67,17 @@ export class CompaniesService {
     return { ...rest, branchCount: _count.branches, userCount: _count.users, managers: users };
   }
 
-  /** Creates the company, its preset roles, the default VAT rate and the manager, then invites them. */
+  /** Creates the company, its preset roles, the default VAT rate and the manager (with the password the admin chose). */
   async create(input: CreateCompanyInput, actor: AuthContext) {
+    const { username, email } = input.manager;
     const taken = await this.db.platform.user.findFirst({
-      where: { OR: [{ username: input.manager.username }, { email: input.manager.email }] },
+      where: { OR: [{ username }, ...(email ? [{ email }] : [])] },
       select: { username: true },
     });
-    if (taken) throw conflict(taken.username === input.manager.username ? 'username.taken' : 'email.taken');
+    if (taken) throw conflict(taken.username === username ? 'username.taken' : 'email.taken');
+    const passwordHash = await hashPassword(input.manager.password);
 
-    const { tenant, managerId } = await this.db.platform.$transaction(async (tx) => {
+    const tenant = await this.db.platform.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({
         data: {
           nameAr: input.nameAr,
@@ -104,21 +105,21 @@ export class CompaniesService {
         if (preset.key === OWNER_ROLE_KEY) ownerRoleId = role.id;
       }
       await tx.taxRate.create({ data: { tenantId: tenant.id, ...DEFAULT_VAT } });
-      const manager = await tx.user.create({
+      await tx.user.create({
         data: {
           tenantId: tenant.id,
           roleId: ownerRoleId,
           name: input.manager.name,
           username: input.manager.username,
-          email: input.manager.email,
+          email: email ?? null,
           phone: input.manager.phone ?? null,
-          status: 'INVITED',
+          passwordHash,
+          status: 'ACTIVE',
         },
       });
-      return { tenant, managerId: manager.id };
+      return tenant;
     });
 
-    await this.auth.sendPasswordLink(managerId, 'INVITE');
     await this.audit.log({
       tenantId: tenant.id,
       actorId: actor.userId,
@@ -156,21 +157,13 @@ export class CompaniesService {
     });
   }
 
-  async resendManagerInvite(id: string, userId: string, actor: AuthContext) {
+  /** The platform admin sets a new password for one of a company's managers. */
+  async setManagerPassword(id: string, userId: string, password: string, actor: AuthContext) {
     const manager = await this.db.platform.user.findFirst({
-      where: { id: userId, tenantId: id, role: { key: OWNER_ROLE_KEY }, status: 'INVITED' },
+      where: { id: userId, tenantId: id, role: { key: OWNER_ROLE_KEY } },
       select: { id: true },
     });
     if (!manager) throw notFound();
-    await this.auth.sendPasswordLink(manager.id, 'INVITE');
-    await this.sessions.destroyAllForUser(manager.id);
-    await this.audit.log({
-      tenantId: id,
-      actorId: actor.userId,
-      action: 'platform.manager_invite_resent',
-      entityType: 'User',
-      entityId: manager.id,
-      ip: actor.ip,
-    });
+    await this.auth.setPasswordFor({ id: manager.id, tenantId: id }, password, actor);
   }
 }

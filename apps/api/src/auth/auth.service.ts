@@ -1,11 +1,8 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { generateToken, hashToken, INVITE_TTL_HOURS, RESET_TTL_HOURS, setPasswordUrl } from '@zatca/db';
-import { OWNER_ROLE_KEY, PERMISSIONS, isPermission, type CurrentUser, type LoginInput } from '@zatca/shared';
-import { CONFIG, type AppConfig } from '../config.js';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { OWNER_ROLE_KEY, PERMISSIONS, isPermission, type ChangePasswordInput, type CurrentUser, type LoginInput } from '@zatca/shared';
 import { AuditService } from '../common/audit.service.js';
 import { DatabaseService } from '../common/database.service.js';
 import { ApiError, badRequest, unauthorized } from '../common/errors.js';
-import { Mailer } from '../common/mail.service.js';
 import type { AuthContext } from './auth.types.js';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './password.js';
 import { isTenantActive, SessionService } from './session.service.js';
@@ -19,8 +16,6 @@ export class AuthService {
     private readonly db: DatabaseService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
-    private readonly mailer: Mailer,
-    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   /** Returns a new session token. Every failure looks the same to the caller, except a lockout. */
@@ -75,63 +70,39 @@ export class AuthService {
     if (token) await this.sessions.destroy(token);
   }
 
-  /** Sets the password from an invite/reset link. All existing sessions of that user are revoked. */
-  async setPassword(token: string, password: string, ip: string): Promise<void> {
-    const record = await this.db.platform.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
-    if (!record || record.usedAt || record.expiresAt.getTime() <= Date.now()) {
-      throw badRequest('token.invalid');
+  /** A signed-in user changes their own password. Their other sessions are signed out. */
+  async changeOwnPassword(auth: AuthContext, input: ChangePasswordInput): Promise<void> {
+    const user = await this.db.platform.user.findUniqueOrThrow({ where: { id: auth.userId } });
+    if (!user.passwordHash || !(await verifyPassword(user.passwordHash, input.currentPassword))) {
+      await this.audit.log({ tenantId: user.tenantId, actorId: user.id, action: 'auth.password_change_failed', ip: auth.ip });
+      throw badRequest('validation', { currentPassword: 'password.currentWrong' });
     }
-    const passwordHash = await hashPassword(password);
-
-    // Claiming the token with a conditional update makes a double-submit harmless.
-    const claimed = await this.db.platform.authToken.updateMany({
-      where: { id: record.id, usedAt: null },
-      data: { usedAt: new Date() },
-    });
-    if (claimed.count !== 1) throw badRequest('token.invalid');
-
-    const user = await this.db.platform.user.findUniqueOrThrow({ where: { id: record.userId } });
-    if (user.status === 'DISABLED') throw badRequest('token.invalid');
-
-    await this.db.platform.user.update({
-      where: { id: user.id },
-      data: { passwordHash, status: 'ACTIVE', failedLogins: 0, lockedUntil: null },
-    });
-    await this.sessions.destroyAllForUser(user.id);
-    await this.audit.log({
-      tenantId: user.tenantId,
-      actorId: user.id,
-      action: record.purpose === 'INVITE' ? 'auth.invite_accepted' : 'auth.password_reset',
-      ip,
-    });
+    const passwordHash = await hashPassword(input.newPassword);
+    await this.db.platform.user.update({ where: { id: user.id }, data: { passwordHash } });
+    await this.db.platform.session.deleteMany({ where: { userId: user.id, id: { not: auth.sessionId } } });
+    await this.audit.log({ tenantId: user.tenantId, actorId: user.id, action: 'auth.password_changed', ip: auth.ip });
   }
 
-  /** Issues a one-time link (invalidating older ones) and emails it. */
-  async sendPasswordLink(userId: string, purpose: 'INVITE' | 'RESET'): Promise<void> {
-    const user = await this.db.platform.user.findUniqueOrThrow({ where: { id: userId } });
-    const { token, hash } = generateToken();
-    const ttlHours = purpose === 'INVITE' ? INVITE_TTL_HOURS : RESET_TTL_HOURS;
-    await this.db.platform.$transaction([
-      this.db.platform.authToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } }),
-      this.db.platform.authToken.create({
-        data: { userId, tokenHash: hash, purpose, expiresAt: new Date(Date.now() + ttlHours * 3600_000) },
-      }),
-    ]);
-
-    const url = setPasswordUrl(this.config.APP_ORIGIN, token);
-    await this.mailer.send(
-      purpose === 'INVITE'
-        ? {
-            to: user.email,
-            subject: 'دعوة للانضمام — نظام الفواتير الإلكترونية',
-            text: `أهلاً ${user.name}،\n\nتمت إضافتك إلى نظام الفواتير الإلكترونية.\nاسم الدخول: ${user.username}\n\nاضغط على الرابط لتعيين كلمة المرور (صالح ${ttlHours} ساعة):\n${url}\n`,
-          }
-        : {
-            to: user.email,
-            subject: 'إعادة تعيين كلمة المرور',
-            text: `أهلاً ${user.name}،\n\nلإعادة تعيين كلمة المرور اضغط على الرابط (صالح ساعة واحدة):\n${url}\n\nلو ماطلبتش ده، تجاهل الرسالة.\n`,
-          },
-    );
+  /**
+   * Sets another user's password (company manager → their users, platform admin → company
+   * managers). Callers must have already checked that the target belongs to them. Clears any
+   * lockout and signs the user out everywhere.
+   */
+  async setPasswordFor(target: { id: string; tenantId: string | null }, password: string, actor: AuthContext): Promise<void> {
+    const passwordHash = await hashPassword(password);
+    await this.db.platform.user.update({
+      where: { id: target.id },
+      data: { passwordHash, failedLogins: 0, lockedUntil: null },
+    });
+    await this.sessions.destroyAllForUser(target.id);
+    await this.audit.log({
+      tenantId: target.tenantId,
+      actorId: actor.userId,
+      action: 'user.password_set',
+      entityType: 'User',
+      entityId: target.id,
+      ip: actor.ip,
+    });
   }
 
   async currentUser(auth: AuthContext): Promise<CurrentUser> {

@@ -6,9 +6,6 @@ const schema = z.object({
   APP_ORIGIN: z.url(),
   API_PORT: z.coerce.number().int().default(4000),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(12),
-  SMTP_HOST: z.string().min(1),
-  SMTP_PORT: z.coerce.number().int(),
-  MAIL_FROM: z.string().min(3),
 });
 
 export type AppConfig = z.infer<typeof schema> & { isProduction: boolean; cookieName: string };

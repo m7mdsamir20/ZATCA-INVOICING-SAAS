@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/ui';
 import { apiGet } from '@/lib/api.server';
 import { requireCompanyUser } from '@/lib/guards';
 import type { UserOptions } from '@/lib/types';
@@ -15,12 +15,7 @@ export default async function NewUserPage() {
   const [options, t] = await Promise.all([apiGet<UserOptions>('/company/users/options'), getTranslations('users')]);
   return (
     <>
-      <div className="mb-4">
-        <Link href="/settings/users" className="text-xs text-muted hover:text-ledger">
-          {t('title')}
-        </Link>
-        <h2 className="text-lg font-semibold">{t('new')}</h2>
-      </div>
+      <PageHeader level="h2" title={t('new')} back={{ href: '/settings/users', label: t('title') }} />
       <UserForm options={options} />
     </>
   );

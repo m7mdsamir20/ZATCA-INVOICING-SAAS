@@ -5,7 +5,7 @@ export interface CurrentUser {
   id: string;
   name: string;
   username: string;
-  email: string;
+  email: string | null;
   locale: 'ar' | 'en';
   isPlatformAdmin: boolean;
   company: {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/ui';
 import { apiGet } from '@/lib/api.server';
 import { localName } from '@/lib/format';
 import { requireCompanyUser } from '@/lib/guards';
@@ -28,12 +28,7 @@ export default async function RolePage({ params }: Props) {
   const [role, t, locale] = await Promise.all([load(params), getTranslations('roles'), getLocale()]);
   return (
     <>
-      <div className="mb-4">
-        <Link href="/settings/roles" className="text-xs text-muted hover:text-ledger">
-          {t('title')}
-        </Link>
-        <h2 className="text-lg font-semibold">{localName(role, locale)}</h2>
-      </div>
+      <PageHeader level="h2" title={localName(role, locale)} back={{ href: '/settings/roles', label: t('title') }} />
       <RoleForm role={role} />
     </>
   );

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
-import { createUserSchema, OWNER_ROLE_KEY, updateUserSchema } from '@zatca/shared';
+import { createUserSchema, OWNER_ROLE_KEY, setUserPasswordSchema, updateUserSchema } from '@zatca/shared';
 import { AuthService } from '../auth/auth.service.js';
 import type { TenantAuth } from '../auth/auth.types.js';
 import { RequirePermissions, Tenant } from '../auth/decorators.js';
@@ -8,6 +8,7 @@ import { AuditService } from '../common/audit.service.js';
 import { DatabaseService } from '../common/database.service.js';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors.js';
 import { parse, parseId } from '../common/validate.js';
+import { hashPassword } from '../auth/password.js';
 
 /** Fields a user listing may expose. The password hash and lock counters never leave the API. */
 const USER_SELECT = {
@@ -67,7 +68,7 @@ export class UsersController {
     return shape(user);
   }
 
-  /** Creates the user as INVITED and emails a set-password link — nobody ever types their password for them. */
+  /** Creates the user with the password the manager chose; the user can change it from their account. */
   @Post()
   async create(@Body() body: unknown, @Tenant() auth: TenantAuth) {
     const input = parse(createUserSchema, body);
@@ -75,12 +76,8 @@ export class UsersController {
     const role = await this.requireRole(auth, input.roleId);
     const branchIds = role.key === OWNER_ROLE_KEY ? [] : await this.requireBranches(auth, input.branchIds);
 
-    // Usernames and emails are unique across the whole platform.
-    const taken = await this.db.platform.user.findFirst({
-      where: { OR: [{ username: input.username }, { email: input.email }] },
-      select: { username: true },
-    });
-    if (taken) throw conflict(taken.username === input.username ? 'username.taken' : 'email.taken');
+    await this.ensureUnique(input.username, input.email);
+    const passwordHash = await hashPassword(input.password);
 
     const user = await db.user.create({
       data: {
@@ -88,13 +85,13 @@ export class UsersController {
         roleId: role.id,
         name: input.name,
         username: input.username,
-        email: input.email,
+        email: input.email ?? null,
         phone: input.phone ?? null,
-        status: 'INVITED',
+        passwordHash,
+        status: 'ACTIVE',
         branches: { create: branchIds.map((branchId) => ({ tenantId: auth.tenantId, branchId })) },
       },
     });
-    await this.auth.sendPasswordLink(user.id, 'INVITE');
     await this.log(auth, 'user.created', user.id, { roleId: role.id, branchIds });
     return { id: user.id };
   }
@@ -122,13 +119,13 @@ export class UsersController {
       });
       if (otherOwners === 0) throw conflict('user.lastOwner');
     }
-    // An INVITED user stays INVITED until they set a password; only ACTIVE <-> DISABLED is editable.
-    const status = existing.status === 'INVITED' && input.status === 'ACTIVE' ? 'INVITED' : input.status;
+    const status = input.status;
+    if (input.email && input.email !== existing.email) await this.ensureUnique(null, input.email);
 
     await db.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
-        data: { name: input.name, phone: input.phone ?? null, roleId: role.id, status },
+        data: { name: input.name, email: input.email ?? null, phone: input.phone ?? null, roleId: role.id, status },
       });
       await tx.userBranch.deleteMany({ where: { userId } });
       if (branchIds.length > 0) {
@@ -139,25 +136,28 @@ export class UsersController {
     await this.log(auth, 'user.updated', userId, { roleId: role.id, branchIds, status });
   }
 
-  @Post(':id/resend-invite')
+  /** The manager sets a new password for a user (e.g. a forgotten one). The user is signed out everywhere. */
+  @Put(':id/password')
   @HttpCode(204)
-  async resendInvite(@Param('id') id: string, @Tenant() auth: TenantAuth) {
-    const user = await this.db.tenant(auth.tenantId).user.findFirst({ where: { id: parseId(id) } });
+  async setPassword(@Param('id') id: string, @Body() body: unknown, @Tenant() auth: TenantAuth) {
+    const input = parse(setUserPasswordSchema, body);
+    const user = await this.db.tenant(auth.tenantId).user.findFirst({
+      where: { id: parseId(id) },
+      select: { id: true, role: { select: { key: true } } },
+    });
     if (!user) throw notFound();
-    if (user.status !== 'INVITED') throw badRequest('user.notInvited');
-    await this.auth.sendPasswordLink(user.id, 'INVITE');
-    await this.log(auth, 'user.invite_resent', user.id);
+    // Only a company manager may reset a company manager's password (no account takeover by a
+    // user who merely has users.manage).
+    if (user.role?.key === OWNER_ROLE_KEY && auth.roleKey !== OWNER_ROLE_KEY) throw forbidden('user.ownerOnly');
+    await this.auth.setPasswordFor({ id: user.id, tenantId: auth.tenantId }, input.password, auth);
   }
 
-  /** Sends a reset link to the user's own email. The manager never sees or sets the password. */
-  @Post(':id/reset-password')
-  @HttpCode(204)
-  async resetPassword(@Param('id') id: string, @Tenant() auth: TenantAuth) {
-    const user = await this.db.tenant(auth.tenantId).user.findFirst({ where: { id: parseId(id) } });
-    if (!user) throw notFound();
-    if (user.status !== 'ACTIVE') throw badRequest('user.notActive');
-    await this.auth.sendPasswordLink(user.id, 'RESET');
-    await this.log(auth, 'user.password_reset_sent', user.id);
+  /** Usernames and emails are unique across the whole platform. */
+  private async ensureUnique(username: string | null, email: string | undefined) {
+    const or = [...(username ? [{ username }] : []), ...(email ? [{ email }] : [])];
+    if (or.length === 0) return;
+    const taken = await this.db.platform.user.findFirst({ where: { OR: or }, select: { username: true } });
+    if (taken) throw conflict(username && taken.username === username ? 'username.taken' : 'email.taken');
   }
 
   private async requireRole(auth: TenantAuth, roleId: string) {

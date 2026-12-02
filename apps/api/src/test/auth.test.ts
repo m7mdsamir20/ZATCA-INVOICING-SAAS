@@ -1,6 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashPassword } from '../auth/password.js';
-import { call, createTestContext, login, testPassword, unique, type TestContext } from './helpers.js';
+import {
+  branchBody,
+  call,
+  createCompany,
+  createPlatformAdmin,
+  createTestContext,
+  login,
+  testPassword,
+  unique,
+  type TestContext,
+} from './helpers.js';
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -104,35 +114,134 @@ describe('CSRF protection', () => {
   });
 });
 
-describe('set-password links', () => {
-  it('are single-use and revoke existing sessions', async () => {
-    const id = unique();
-    const user = await ctx.db.user.create({
-      data: { name: 'Invitee', username: `inv-${id}`, email: `inv-${id}@example.test`, isPlatformAdmin: true },
+describe('passwords (no email: set by the account creator, changed by the user)', () => {
+  it('lets a user change their own password and signs out their other sessions only', async () => {
+    const user = await activeUser();
+    const current = await login(ctx, user.username, user.password);
+    const other = await login(ctx, user.username, user.password);
+
+    const wrong = await call(ctx, 'POST', '/api/auth/change-password', {
+      cookie: current,
+      body: { currentPassword: 'not-the-password', newPassword: testPassword() },
     });
-    // Issue an invite through the service path used by the app.
-    const { AuthService } = await import('../auth/auth.service.js');
-    await ctx.app.get(AuthService).sendPasswordLink(user.id, 'INVITE');
-    const token = ctx.mailer.tokenFor(user.email);
-    expect(ctx.mailer.sent.at(-1)?.text).toContain('/set-password#token=');
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.fields.currentPassword).toBe('password.currentWrong');
 
-    const password = testPassword();
-    expect((await call(ctx, 'POST', '/api/auth/set-password', { body: { token, password } })).status).toBe(204);
-    const again = await call(ctx, 'POST', '/api/auth/set-password', { body: { token, password: testPassword() } });
-    expect(again.status).toBe(400);
-    expect(again.body.error).toBe('token.invalid');
-
-    const cookie = await login(ctx, user.username, password);
-    await ctx.app.get(AuthService).sendPasswordLink(user.id, 'RESET');
-    const reset = ctx.mailer.tokenFor(user.email);
-    expect((await call(ctx, 'POST', '/api/auth/set-password', { body: { token: reset, password: testPassword() } })).status).toBe(204);
-    expect((await call(ctx, 'GET', '/api/auth/me', { cookie })).status).toBe(401);
+    const newPassword = testPassword();
+    const ok = await call(ctx, 'POST', '/api/auth/change-password', {
+      cookie: current,
+      body: { currentPassword: user.password, newPassword },
+    });
+    expect(ok.status).toBe(204);
+    expect((await call(ctx, 'GET', '/api/auth/me', { cookie: current })).status).toBe(200);
+    expect((await call(ctx, 'GET', '/api/auth/me', { cookie: other })).status).toBe(401);
+    await expect(login(ctx, user.username, user.password)).rejects.toThrow();
+    await expect(login(ctx, user.username, newPassword)).resolves.toMatch(/^sid=/);
   });
 
   it('enforces the password length policy', async () => {
-    const res = await call(ctx, 'POST', '/api/auth/set-password', { body: { token: 'a'.repeat(43), password: 'short' } });
+    const user = await activeUser();
+    const cookie = await login(ctx, user.username, user.password);
+    const res = await call(ctx, 'POST', '/api/auth/change-password', {
+      cookie,
+      body: { currentPassword: user.password, newPassword: 'short' },
+    });
     expect(res.status).toBe(400);
-    expect(res.body.fields.password).toBe('password.tooShort');
+    expect(res.body.fields.newPassword).toBe('password.tooShort');
+  });
+
+  it('requires a session to change a password', async () => {
+    const res = await call(ctx, 'POST', '/api/auth/change-password', {
+      body: { currentPassword: 'x', newPassword: testPassword() },
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it('lets a company manager set a user’s password, which signs that user out', async () => {
+    const admin = await createPlatformAdmin(ctx);
+    const co = await createCompany(ctx, admin.cookie);
+    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: co.managerCookie, body: branchBody('P') })).body.id;
+    const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: co.managerCookie })).body;
+    const username = `pw-${unique()}`;
+    const first = testPassword();
+    const created = await call(ctx, 'POST', '/api/company/users', {
+      cookie: co.managerCookie,
+      body: { name: 'موظف', username, password: first, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id, branchIds: [branch] },
+    });
+    expect(created.status).toBe(201);
+    const userCookie = await login(ctx, username, first);
+
+    // A user without users.manage cannot set anyone's password, not even through the same route.
+    const denied = await call(ctx, 'PUT', `/api/company/users/${created.body.id}/password`, {
+      cookie: userCookie,
+      body: { password: testPassword() },
+    });
+    expect(denied.status).toBe(403);
+
+    const second = testPassword();
+    const set = await call(ctx, 'PUT', `/api/company/users/${created.body.id}/password`, {
+      cookie: co.managerCookie,
+      body: { password: second },
+    });
+    expect(set.status).toBe(204);
+    expect((await call(ctx, 'GET', '/api/auth/me', { cookie: userCookie })).status).toBe(401);
+    await expect(login(ctx, username, second)).resolves.toMatch(/^sid=/);
+  });
+
+  it('only a company manager may set a company manager’s password', async () => {
+    const admin = await createPlatformAdmin(ctx);
+    const co = await createCompany(ctx, admin.cookie);
+    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: co.managerCookie, body: branchBody('Q') })).body.id;
+    const role = await call(ctx, 'POST', '/api/company/roles', {
+      cookie: co.managerCookie,
+      body: { nameAr: 'مسؤول مستخدمين', nameEn: 'User admin', permissions: ['users.manage'] },
+    });
+    expect(role.status).toBe(201);
+    const username = `ua-${unique()}`;
+    const password = testPassword();
+    await call(ctx, 'POST', '/api/company/users', {
+      cookie: co.managerCookie,
+      body: { name: 'مسؤول', username, password, roleId: role.body.id, branchIds: [branch] },
+    });
+    const userAdmin = await login(ctx, username, password);
+    const users = (await call(ctx, 'GET', '/api/company/users', { cookie: co.managerCookie })).body;
+    const owner = users.find((u: { role: { key: string } | null }) => u.role?.key === 'owner');
+
+    const res = await call(ctx, 'PUT', `/api/company/users/${owner.id}/password`, {
+      cookie: userAdmin,
+      body: { password: testPassword() },
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('user.ownerOnly');
+    expect((await call(ctx, 'GET', '/api/auth/me', { cookie: co.managerCookie })).status).toBe(200);
+  });
+
+  it('lets the platform admin set a company manager’s password, scoped to that company', async () => {
+    const admin = await createPlatformAdmin(ctx);
+    const a = await createCompany(ctx, admin.cookie);
+    const b = await createCompany(ctx, admin.cookie);
+    const managerId = (await call(ctx, 'GET', `/api/platform/companies/${a.id}`, { cookie: admin.cookie })).body.managers[0].id;
+
+    const wrongCompany = await call(ctx, 'PUT', `/api/platform/companies/${b.id}/managers/${managerId}/password`, {
+      cookie: admin.cookie,
+      body: { password: testPassword() },
+    });
+    expect(wrongCompany.status).toBe(404);
+
+    const notAdmin = await call(ctx, 'PUT', `/api/platform/companies/${a.id}/managers/${managerId}/password`, {
+      cookie: b.managerCookie,
+      body: { password: testPassword() },
+    });
+    expect([403, 404]).toContain(notAdmin.status);
+
+    const password = testPassword();
+    const ok = await call(ctx, 'PUT', `/api/platform/companies/${a.id}/managers/${managerId}/password`, {
+      cookie: admin.cookie,
+      body: { password },
+    });
+    expect(ok.status).toBe(204);
+    expect((await call(ctx, 'GET', '/api/auth/me', { cookie: a.managerCookie })).status).toBe(401);
+    await expect(login(ctx, a.managerUsername, password)).resolves.toMatch(/^sid=/);
   });
 });
 

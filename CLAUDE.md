@@ -38,7 +38,7 @@
 | M0 — حصر صفحات نظام APEX (`docs/PAGE_INVENTORY.md`) | ✅ 2026-12-01 (30 صفحة، قراءة فقط) |
 | M0 — خطة الشاشات (`docs/UI_PLAN.md`) | ✅ اتعتمدت 2026-12-02 (لا Excel، رصيد العميل + طباعة سند القبض + ملخص الضريبة، الاعتماد بالصلاحية بس، الإشعارات على المقبولة بس، المرتجع = إشعار دائن بنوع "مرتجع" — الطريقة 2) |
 | M0 — شكل الطباعة | ⏳ المستخدم هيبعت شكل الفاتورة المطلوب (صورة/PDF) |
-| M1 — الأساس | 🔨 شغّال: monorepo + Docker + MariaDB/Prisma + عزل الشركات + auth/sessions + RBAC + API الشركات/الفروع/المستخدمين/الأدوار (33 تيست) + الواجهة (دخول، دعوة، القائمة، الإعدادات، الشركات) + CI. **فاضل:** شاشتي الحسابات البنكية ونسب الضريبة، ومراجعة أمنية شاملة لـ M1 |
+| M1 — الأساس | 🔨 شغّال: monorepo + Docker + MariaDB/Prisma + عزل الشركات + auth/sessions + RBAC + API الشركات/الفروع/المستخدمين/الأدوار (37 تيست API + 5 shared) + الواجهة (دخول، حسابي، القائمة، الإعدادات، الشركات) + CI. **مفيش إيميلات**: كلمات المرور بيحطها المدير (2026-12-02). **فاضل:** شاشتي الحسابات البنكية ونسب الضريبة، ومراجعة أمنية شاملة لـ M1 |
 | الهوية البصرية | ✅ `docs/DESIGN.md` — ألوان وخط بس، **مفيش اسم ولا لوجو للنظام** (قرار المستخدم 2026-12-02) |
 
 > حدّث الجدول ده في آخر كل مرحلة.
@@ -69,7 +69,7 @@
 | PDF | **Playwright (Chromium) HTML → PDF** | أفضل دعم للعربي والـ RTL والخطوط |
 | Auth | جلسات آمنة (cookie httpOnly) + **Argon2id** + 2FA اختياري للأدمن | يتحدد التنفيذ في M1 |
 | Testing | **Vitest** (unit) + **Playwright** (e2e) + Testcontainers (Postgres حقيقي) | |
-| Local infra | **Docker Compose**: mariadb, redis, zatca-sdk, mailpit | MariaDB في التطوير كمان، **مش SQLite** — محتاجين row locks (`FOR UPDATE`) و `Decimal` حقيقيين لسلسلة ICV/PIH |
+| Local infra | **Docker Compose**: mariadb, redis, zatca-sdk | MariaDB في التطوير كمان، **مش SQLite** — محتاجين row locks (`FOR UPDATE`) و `Decimal` حقيقيين لسلسلة ICV/PIH |
 
 ### الهيكل المقترح
 ```
@@ -234,6 +234,9 @@ production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, 
   الـ frontend نهائياً. الـ OTP ما يتحفظش.
 - `.env` عمره ما يدخل git. `.env.example` بقيم وهمية فقط.
 - Validation بـ **Zod** على كل input في الـ API (مش في الواجهة بس).
+- **مفيش إيميلات خالص** (قرار المستخدم 2026-12-02): مدير المنصة يحط كلمة مرور مدير الشركة، ومدير الشركة
+  يحط كلمات مرور المستخدمين، وكل واحد يغيّر بتاعته من "حسابي" (بالتحقق من كلمة المرور الحالية).
+  تعيين كلمة مرور لحد تاني = خروجه من كل الأجهزة + audit log. الإيميل مجرد بيانات تواصل اختيارية.
 - Auth: Argon2id، session cookies `httpOnly; Secure; SameSite=Lax`، تدوير الـ session بعد login،
   rate limiting على login/OTP/إرسال الهيئة، قفل بعد محاولات فاشلة.
 - CSRF protection، Security headers + CSP صارمة، CORS مقفول على الدومين.
@@ -296,9 +299,9 @@ production_csid_enc, secret_enc, cert_expires_at, icv (bigint يبدأ 1), pih, 
 
 ## 9. أوامر التطوير
 ```
-pnpm infra:up                      # MariaDB (3307) + Redis (6380) + Mailpit (SMTP 1025 / UI 8025)
+pnpm infra:up                      # MariaDB (3307) + Redis (6380)
 pnpm db:deploy                     # migrations (غير مدمّرة). db:migrate لإنشاء migration جديدة
-pnpm db:seed                       # مدير المنصة (admin) + رابط دعوة في Mailpit
+pnpm db:seed                       # مدير المنصة (admin) بكلمة المرور اللي في PLATFORM_ADMIN_PASSWORD في .env
 pnpm --filter @zatca/api dev       # API على 127.0.0.1:4000 (tsc-watch)
 pnpm --filter @zatca/web dev       # الواجهة على localhost:3000 (/api بيتحوّل للـ API)
 pnpm lint | pnpm typecheck | pnpm test   # التيستات على zatca_test حقيقية

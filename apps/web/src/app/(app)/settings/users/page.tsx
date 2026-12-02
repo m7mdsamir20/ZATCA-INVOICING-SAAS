@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('users'))('title') };
 }
 
-const userTone = (status: UserRow['status']) => (status === 'ACTIVE' ? 'ok' : status === 'INVITED' ? 'pending' : 'bad');
+const userTone = (status: UserRow['status']) => (status === 'ACTIVE' ? 'ok' : 'bad');
 
 export default async function UsersPage() {
   const me = await requireCompanyUser('users.manage');
@@ -46,9 +46,11 @@ export default async function UsersPage() {
                   {u.name}
                 </Link>
                 {u.id === me.id && <span className="ms-2 text-xs text-muted">({t('users.you')})</span>}
-                <div className="text-xs text-muted" dir="ltr">
-                  {u.email}
-                </div>
+                {u.email && (
+                  <div className="text-xs text-muted" dir="ltr">
+                    {u.email}
+                  </div>
+                )}
               </Td>
               <Td>
                 <span dir="ltr">{u.username}</span>

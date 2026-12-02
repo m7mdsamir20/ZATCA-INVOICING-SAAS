@@ -1,12 +1,11 @@
 /**
- * Development seed: creates the first platform administrator and emails them a set-password link
- * (caught by Mailpit at http://localhost:8025). No password is ever printed or stored in plain text.
+ * Development seed: creates the first platform administrator (username `admin`) with the password
+ * from PLATFORM_ADMIN_PASSWORD. Only the Argon2id hash is stored; nothing is printed.
  *
  * Usage: pnpm db:seed
  */
-import nodemailer from 'nodemailer';
+import argon2 from 'argon2';
 import { createPrismaClient } from './client.js';
-import { generateToken, INVITE_TTL_HOURS, setPasswordUrl } from './tokens.js';
 
 const required = (name: string): string => {
   const value = process.env[name];
@@ -14,46 +13,31 @@ const required = (name: string): string => {
   return value;
 };
 
+/** Same parameters as the API (apps/api/src/auth/password.ts). */
+const ARGON2 = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
+
 async function main(): Promise<void> {
   const db = createPrismaClient(required('DATABASE_URL'));
-  const email = required('PLATFORM_ADMIN_EMAIL').toLowerCase();
+  const password = required('PLATFORM_ADMIN_PASSWORD');
+  if (password.length < 10) throw new Error('PLATFORM_ADMIN_PASSWORD must be at least 10 characters');
+  const email = process.env.PLATFORM_ADMIN_EMAIL?.toLowerCase() || null;
   const name = process.env.PLATFORM_ADMIN_NAME ?? 'Platform admin';
 
   try {
-    let admin = await db.user.findUnique({ where: { email } });
-    if (admin && admin.status !== 'INVITED') {
-      console.log('Platform admin already active — nothing to do.');
+    const existing = await db.user.findUnique({ where: { username: 'admin' } });
+    if (existing?.passwordHash) {
+      console.log('Platform admin already exists — nothing to do.');
       return;
     }
-    admin ??= await db.user.create({
-      data: { email, name, username: 'admin', isPlatformAdmin: true, status: 'INVITED' },
-    });
-
-    const { token, hash } = generateToken();
-    await db.$transaction([
-      db.authToken.updateMany({ where: { userId: admin.id, usedAt: null }, data: { usedAt: new Date() } }),
-      db.authToken.create({
-        data: {
-          userId: admin.id,
-          tokenHash: hash,
-          purpose: 'INVITE',
-          expiresAt: new Date(Date.now() + INVITE_TTL_HOURS * 3600_000),
-        },
-      }),
-    ]);
-
-    const transport = nodemailer.createTransport({
-      host: required('SMTP_HOST'),
-      port: Number(required('SMTP_PORT')),
-      secure: false,
-    });
-    await transport.sendMail({
-      from: required('MAIL_FROM'),
-      to: email,
-      subject: 'دعوة مدير النظام — تعيين كلمة المرور',
-      text: `أهلاً ${name}،\n\nاضغط على الرابط لتعيين كلمة المرور (صالح ${INVITE_TTL_HOURS} ساعة):\n${setPasswordUrl(required('APP_ORIGIN'), token)}\n`,
-    });
-    console.log(`Platform admin invite sent to ${email} — open Mailpit (http://localhost:8025).`);
+    const passwordHash = await argon2.hash(password, ARGON2);
+    if (existing) {
+      await db.user.update({ where: { id: existing.id }, data: { passwordHash, status: 'ACTIVE' } });
+    } else {
+      await db.user.create({
+        data: { email, name, username: 'admin', isPlatformAdmin: true, status: 'ACTIVE', passwordHash },
+      });
+    }
+    console.log('Platform admin ready — sign in with username "admin" and PLATFORM_ADMIN_PASSWORD.');
   } finally {
     await db.$disconnect();
   }

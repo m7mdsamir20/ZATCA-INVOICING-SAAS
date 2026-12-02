@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  acceptInvite,
   branchBody,
   call,
   createCompany,
   createPlatformAdmin,
   createTestContext,
+  login,
+  testPassword,
   unique,
   type TestCompany,
   type TestContext,
@@ -21,13 +22,13 @@ const roleId = (key: string) => roles.find((r) => r.key === key)!.id;
 async function invite(key: string) {
   const id = unique();
   const username = `${key}-${id}`;
-  const email = `${username}@example.test`;
+  const password = testPassword();
   const res = await call(ctx, 'POST', '/api/company/users', {
     cookie: co.managerCookie,
-    body: { name: `user ${key}`, username, email, roleId: roleId(key), branchIds: [branch] },
+    body: { name: `user ${key}`, username, password, roleId: roleId(key), branchIds: [branch] },
   });
   expect(res.status).toBe(201);
-  return { id: res.body.id as string, cookie: await acceptInvite(ctx, email, username) };
+  return { id: res.body.id as string, username, cookie: await login(ctx, username, password) };
 }
 
 beforeAll(async () => {
@@ -144,7 +145,7 @@ describe('validation', () => {
         crNumber: '1010101010',
         subscriptionStart: '2026-01-01',
         subscriptionEnd: '2027-01-01',
-        manager: { name: 'مدير', username: `m-${unique()}`, email: `m-${unique()}@example.test` },
+        manager: { name: 'مدير', username: `m-${unique()}`, password: testPassword() },
       },
     });
     expect(res.status).toBe(400);
@@ -154,7 +155,7 @@ describe('validation', () => {
   it('rejects duplicate usernames across the platform', async () => {
     const res = await call(ctx, 'POST', '/api/company/users', {
       cookie: co.managerCookie,
-      body: { name: 'dup', username: co.managerUsername, email: `d-${unique()}@example.test`, roleId: roleId('viewer'), branchIds: [branch] },
+      body: { name: 'dup', username: co.managerUsername, password: testPassword(), roleId: roleId('viewer'), branchIds: [branch] },
     });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('username.taken');

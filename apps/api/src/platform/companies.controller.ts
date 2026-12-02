@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
-import { createCompanySchema, updateSubscriptionSchema } from '@zatca/shared';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
+import { createCompanySchema, setUserPasswordSchema, updateSubscriptionSchema } from '@zatca/shared';
 import type { AuthContext } from '../auth/auth.types.js';
 import { Auth, PlatformOnly } from '../auth/decorators.js';
 import { parse, parseId } from '../common/validate.js';
@@ -31,9 +31,10 @@ export class CompaniesController {
     return this.companies.updateSubscription(parseId(id), parse(updateSubscriptionSchema, body), auth);
   }
 
-  @Post(':id/managers/:userId/resend-invite')
+  @Put(':id/managers/:userId/password')
   @HttpCode(204)
-  resendInvite(@Param('id') id: string, @Param('userId') userId: string, @Auth() auth: AuthContext) {
-    return this.companies.resendManagerInvite(parseId(id), parseId(userId), auth);
+  setManagerPassword(@Param('id') id: string, @Param('userId') userId: string, @Body() body: unknown, @Auth() auth: AuthContext) {
+    const input = parse(setUserPasswordSchema, body);
+    return this.companies.setManagerPassword(parseId(id), parseId(userId), input.password, auth);
   }
 }

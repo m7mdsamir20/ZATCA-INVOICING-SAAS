@@ -13,9 +13,6 @@ allowBuilds:
   unrs-resolver: true
   '@swc/core': false
 
-minimumReleaseAgeExclude:
-  - nodemailer@10.6.3
-
 # Security: @prisma/config pins effect@3.20.0 (GHSA high); same 3.x line, patched.
 overrides:
   effect: '^3.22.1'

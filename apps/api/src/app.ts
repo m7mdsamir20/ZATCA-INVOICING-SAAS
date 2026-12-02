@@ -6,11 +6,10 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { registerCsrfProtection } from './common/csrf.js';
-import type { Mailer } from './common/mail.service.js';
 import type { AppConfig } from './config.js';
 
 /** Builds the API. Shared by main.ts and the test suite so tests exercise the real stack. */
-export async function createApp(config: AppConfig, options: { mailer?: Mailer } = {}): Promise<NestFastifyApplication> {
+export async function createApp(config: AppConfig): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     // Production runs behind a reverse proxy on the same host; trust only that hop for the client IP.
     trustProxy: config.isProduction ? 'loopback' : false,
@@ -25,7 +24,7 @@ export async function createApp(config: AppConfig, options: { mailer?: Mailer } 
           },
   });
 
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config, options.mailer), adapter, {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(config), adapter, {
     logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'],
   });
 
@@ -45,11 +44,11 @@ export async function createApp(config: AppConfig, options: { mailer?: Mailer } 
 }
 
 function isCredentialRoute(url: string): boolean {
-  return url.startsWith('/api/auth/login') || url.startsWith('/api/auth/set-password');
+  return url.startsWith('/api/auth/login') || url.startsWith('/api/auth/change-password');
 }
 
 /**
- * 10 attempts per minute per IP on login / set-password, on top of the per-account lockout.
+ * 10 attempts per minute per IP on login / change-password, on top of the per-account lockout.
  * Kept in memory: fine for one API instance; move to Redis when the API is scaled out.
  */
 function credentialLimiter() {

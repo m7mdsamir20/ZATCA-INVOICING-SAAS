@@ -1,12 +1,13 @@
 import { forTenant, TenantScopeError } from '@zatca/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  acceptInvite,
   branchBody,
   call,
   createCompany,
   createPlatformAdmin,
   createTestContext,
+  login,
+  testPassword,
   unique,
   type TestCompany,
   type TestContext,
@@ -33,7 +34,7 @@ beforeAll(async () => {
       body: {
         name: 'موظف أ',
         username: `emp-${id}`,
-        email: `emp-${id}@example.test`,
+        password: testPassword(),
         roleId: roles.find((r: { key: string }) => r.key === 'data_entry').id,
         branchIds: [branchA],
       },
@@ -67,7 +68,7 @@ describe('company isolation (A cannot see or touch B, and vice versa)', () => {
       ['PUT', `/api/company/branches/${branchA}`, branchBody('hijack')],
       ['GET', `/api/company/users/${userA}`, undefined],
       ['PUT', `/api/company/users/${userA}`, { name: 'x x', roleId: 'zzzzzzzzzz', branchIds: [], status: 'ACTIVE' }],
-      ['POST', `/api/company/users/${userA}/reset-password`, undefined],
+      ['PUT', `/api/company/users/${userA}/password`, { password: 'hijacked-password-1' }],
     ] as const) {
       const res = await call(ctx, method, url, { cookie: b.managerCookie, ...(body ? { body } : {}) });
       expect(res.status, `${method} ${url}`).toBe(404);
@@ -85,7 +86,7 @@ describe('company isolation (A cannot see or touch B, and vice versa)', () => {
       body: {
         name: 'دخيل',
         username: `x-${id}`,
-        email: `x-${id}@example.test`,
+        password: testPassword(),
         roleId: roles.find((r: { key: string }) => r.key === 'viewer').id,
         branchIds: [branchA],
       },
@@ -142,20 +143,21 @@ describe('forTenant() scoped client', () => {
     expect(await scoped.user.count({ where: { id: userA } })).toBe(0);
   });
 
-  it('invite of a company user is a normal invite flow', async () => {
+  it('a company user signs in with the password the manager set', async () => {
     const id = unique();
+    const password = testPassword();
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body;
     await call(ctx, 'POST', '/api/company/users', {
       cookie: a.managerCookie,
       body: {
         name: 'مشاهد',
         username: `v-${id}`,
-        email: `v-${id}@example.test`,
+        password,
         roleId: roles.find((r: { key: string }) => r.key === 'viewer').id,
         branchIds: [branchA],
       },
     });
-    const cookie = await acceptInvite(ctx, `v-${id}@example.test`, `v-${id}`);
+    const cookie = await login(ctx, `v-${id}`, password);
     const me = (await call(ctx, 'GET', '/api/auth/me', { cookie })).body;
     expect(me.company.id).toBe(a.id);
     expect(me.branches.map((x: { id: string }) => x.id)).toEqual([branchA]);

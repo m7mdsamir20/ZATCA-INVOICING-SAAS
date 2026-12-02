@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -24,16 +25,43 @@ export function LinkButton({ variant = 'primary', className, ...props }: Compone
   return <Link className={cx(buttonBase, buttonVariants[variant], className)} {...props} />;
 }
 
-export function PageHeader({ title, lead, actions, back }: { title: string; lead?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+/**
+ * Page title row. With `back`, the parent page and the title sit on ONE line as a breadcrumb
+ * ("الشركات › شركة جديدة") — never a small link stacked above the title.
+ * `level="h2"` is for pages nested under a section that already has an h1 (settings tabs).
+ */
+export function PageHeader({
+  title,
+  lead,
+  actions,
+  back,
+  badge,
+  level = 'h1',
+}: {
+  title: string;
+  lead?: ReactNode;
+  actions?: ReactNode;
+  back?: { href: string; label: string };
+  badge?: ReactNode;
+  level?: 'h1' | 'h2';
+}) {
+  const Heading = level;
+  const size = level === 'h1' ? 'text-xl' : 'text-lg';
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        {back && (
-          <Link href={back.href} className="mb-1 inline-block text-xs text-muted hover:text-ledger">
-            {back.label}
-          </Link>
-        )}
-        <h1 className="text-xl font-semibold leading-tight">{title}</h1>
+        <div className={cx('flex flex-wrap items-center gap-x-2 gap-y-1 leading-tight', size)}>
+          {back && (
+            <>
+              <Link href={back.href} className="text-muted hover:text-ledger hover:underline">
+                {back.label}
+              </Link>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-rule-strong rtl:rotate-180" />
+            </>
+          )}
+          <Heading className="font-semibold">{title}</Heading>
+          {badge}
+        </div>
         {lead && <p className="mt-1 max-w-[70ch] text-muted">{lead}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -46,15 +74,17 @@ export function Sheet({ className, children }: { className?: string; children: R
   return <div className={cx('rounded-md border border-rule bg-sheet', className)}>{children}</div>;
 }
 
-/** A form section: title and hint on one side, fields on the other (stacked on small screens). */
+/**
+ * A form section: the title (and optional hint) on its own line, the fields in a full-width grid
+ * underneath. Fields fill 1 → 2 → 3 → 4 columns as the screen widens; use `col-span-full` for
+ * anything that should take the whole row (checkbox groups, notes).
+ */
 export function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <section className="grid gap-x-8 gap-y-4 border-b border-rule px-5 py-6 last:border-b-0 md:grid-cols-[14rem_1fr]">
-      <div>
-        <h2 className="text-base font-semibold">{title}</h2>
-        {hint && <p className="mt-1 text-xs leading-relaxed text-muted">{hint}</p>}
-      </div>
-      <div className="grid content-start gap-4 sm:grid-cols-2">{children}</div>
+    <section className="border-b border-rule px-5 py-5 last:border-b-0">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {hint && <p className="mt-1 max-w-[80ch] text-xs leading-relaxed text-muted">{hint}</p>}
+      <div className="mt-4 grid content-start gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
     </section>
   );
 }

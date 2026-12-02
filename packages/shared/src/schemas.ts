@@ -71,11 +71,19 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const setPasswordSchema = z.object({
-  token: z.string().min(20).max(200),
-  password: passwordSchema,
+/** A user changing their own password. */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: passwordSchema,
 });
-export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+/** A manager (or the platform admin) setting someone else's password. */
+export const setUserPasswordSchema = z.object({ password: passwordSchema });
+export type SetUserPasswordInput = z.infer<typeof setUserPasswordSchema>;
+
+/** Email is contact information only — the system never sends mail. */
+const optionalEmail = emailSchema.optional().or(z.literal('').transform(() => undefined));
 
 // ---------------------------------------------------------------- platform: companies
 
@@ -89,7 +97,8 @@ export const createCompanySchema = z.object({
   manager: z.object({
     name: text(120).min(2),
     username: usernameSchema,
-    email: emailSchema,
+    password: passwordSchema,
+    email: optionalEmail,
     phone: phoneSchema.optional().or(z.literal('').transform(() => undefined)),
   }),
 }).refine((v) => v.subscriptionEnd > v.subscriptionStart, {
@@ -113,7 +122,7 @@ export const companyProfileSchema = nationalAddressSchema.extend({
   crNumber: crNumberSchema,
   otherId: optionalText(40),
   phone: optionalText(30),
-  email: emailSchema.optional().or(z.literal('').transform(() => undefined)),
+  email: optionalEmail,
   website: optionalText(190),
   phase1StartDate: z.iso.date().optional().or(z.literal('').transform(() => undefined)),
   phase2StartDate: z.iso.date().optional().or(z.literal('').transform(() => undefined)),
@@ -143,14 +152,15 @@ export type RoleInput = z.infer<typeof roleSchema>;
 export const createUserSchema = z.object({
   name: text(120).min(2),
   username: usernameSchema,
-  email: emailSchema,
+  password: passwordSchema,
+  email: optionalEmail,
   phone: phoneSchema.optional().or(z.literal('').transform(() => undefined)),
   roleId: z.string().min(1).max(40),
   branchIds: z.array(z.string().min(1).max(40)).max(200),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
-export const updateUserSchema = createUserSchema.omit({ username: true, email: true }).extend({
+export const updateUserSchema = createUserSchema.omit({ username: true, password: true }).extend({
   status: z.enum(['ACTIVE', 'DISABLED']),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

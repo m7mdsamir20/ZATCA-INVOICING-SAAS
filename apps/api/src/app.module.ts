@@ -8,7 +8,6 @@ import { SessionService } from './auth/session.service.js';
 import { AuditService } from './common/audit.service.js';
 import { DatabaseService } from './common/database.service.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
-import { Mailer, SmtpMailer } from './common/mail.service.js';
 import { BranchesController } from './company/branches.controller.js';
 import { ProfileController } from './company/profile.controller.js';
 import { RolesController } from './company/roles.controller.js';
@@ -28,8 +27,7 @@ class HealthController {
 
 @Module({})
 export class AppModule {
-  /** `mailer` lets tests capture outgoing mail instead of sending it. */
-  static register(config: AppConfig, mailer?: Mailer): DynamicModule {
+  static register(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
       controllers: [
@@ -43,7 +41,6 @@ export class AppModule {
       ],
       providers: [
         { provide: CONFIG, useValue: config },
-        mailer ? { provide: Mailer, useValue: mailer } : { provide: Mailer, useClass: SmtpMailer },
         DatabaseService,
         AuditService,
         SessionService,

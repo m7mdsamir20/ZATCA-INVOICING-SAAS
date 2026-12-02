@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Form, SelectField, TextField } from '@/components/form';
-import { ActionButton } from '@/components/action-button';
 import { Section } from '@/components/ui';
 import { api } from '@/lib/api.client';
 import { isoDate } from '@/lib/format';
@@ -39,21 +38,9 @@ export function SubscriptionForm(props: {
             { value: 'SUSPENDED', label: t('statusSuspended') },
           ]}
         />
-        <div className="hidden sm:block" />
         <TextField name="subscriptionStart" label={t('subscriptionStart')} type="date" required defaultValue={isoDate(props.subscriptionStart)} />
         <TextField name="subscriptionEnd" label={t('subscriptionEnd')} type="date" required defaultValue={isoDate(props.subscriptionEnd)} />
       </Section>
     </Form>
-  );
-}
-
-export function ResendInviteButton({ companyId, userId }: { companyId: string; userId: string }) {
-  const t = useTranslations('companies');
-  return (
-    <ActionButton
-      label={t('resendInvite')}
-      done={t('inviteSent')}
-      runAction={() => api('POST', `/platform/companies/${companyId}/managers/${userId}/resend-invite`)}
-    />
   );
 }

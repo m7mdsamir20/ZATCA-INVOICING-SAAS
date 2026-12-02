@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Form, TextField } from '@/components/form';
+import { Form, PasswordField, TextField } from '@/components/form';
 import { Section, Sheet } from '@/components/ui';
 import { api } from '@/lib/api.client';
 
@@ -29,6 +29,7 @@ export function NewCompanyForm() {
       manager: {
         name: v('manager.name'),
         username: v('manager.username'),
+        password: v('manager.password'),
         email: v('manager.email'),
         phone: v('manager.phone'),
       },
@@ -50,7 +51,8 @@ export function NewCompanyForm() {
         <Section title={t('managerSection')} hint={t('managerHint')}>
           <TextField name="manager.name" label={t('managerName')} required />
           <TextField name="manager.username" label={t('managerUsername')} required dir="ltr" autoComplete="off" />
-          <TextField name="manager.email" label={t('managerEmail')} type="email" required dir="ltr" autoComplete="off" />
+          <PasswordField name="manager.password" label={t('managerPassword')} required minLength={10} />
+          <TextField name="manager.email" label={t('managerEmail')} type="email" optional dir="ltr" autoComplete="off" />
           <TextField name="manager.phone" label={t('managerPhone')} type="tel" dir="ltr" optional placeholder="05XXXXXXXX" />
         </Section>
       </Form>

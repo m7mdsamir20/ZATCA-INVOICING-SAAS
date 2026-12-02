@@ -135,12 +135,13 @@ model User {
 
   name     String  @db.VarChar(120)
   username String  @unique @db.VarChar(40)
-  email    String  @unique @db.VarChar(190)
+  /// Contact only (no mail is sent). Optional; unique when present. Also accepted at login.
+  email    String? @unique @db.VarChar(190)
   phone    String? @db.VarChar(20)
-  /// Argon2id hash. null until the user sets a password from the invite link.
+  /// Argon2id hash. Set by whoever creates the account; the user can change it any time.
   passwordHash String? @db.VarChar(255)
-  /// INVITED | ACTIVE | DISABLED
-  status   String  @default("INVITED") @db.VarChar(20)
+  /// ACTIVE | DISABLED
+  status   String  @default("ACTIVE") @db.VarChar(20)
   locale   String  @default("ar") @db.VarChar(5)
 
   failedLogins Int       @default(0)
@@ -154,7 +155,6 @@ model User {
   role     Role?        @relation(fields: [roleId], references: [id], onDelete: Restrict)
   branches UserBranch[]
   sessions Session[]
-  tokens   AuthToken[]
 
   @@index([tenantId, status])
   @@index([roleId])
@@ -189,21 +189,6 @@ model Session {
   @@index([expiresAt])
 }
 
-/// One-time tokens for invitations and password resets (stored hashed).
-model AuthToken {
-  id        String    @id @default(cuid())
-  userId    String
-  tokenHash String    @unique @db.Char(64)
-  /// INVITE | RESET
-  purpose   String    @db.VarChar(20)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-}
 
 /// VAT rates are data, not code: a new rate is a new row with its own effective date.
 model TaxRate {

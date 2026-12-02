@@ -3,28 +3,12 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createPrismaClient, type RawPrismaClient } from '@zatca/db';
 import { createApp } from '../app.js';
 import { hashPassword } from '../auth/password.js';
-import { Mailer, type OutgoingMail } from '../common/mail.service.js';
 import { loadConfig } from '../config.js';
 
 export const ORIGIN = 'http://localhost:3000';
 
-export class FakeMailer extends Mailer {
-  readonly sent: OutgoingMail[] = [];
-  async send(mail: OutgoingMail): Promise<void> {
-    this.sent.push(mail);
-  }
-  /** The token from the most recent set-password link sent to `to`. */
-  tokenFor(to: string): string {
-    const mail = [...this.sent].reverse().find((m) => m.to === to);
-    const match = mail?.text.match(/#token=([A-Za-z0-9_-]+)/);
-    if (!match?.[1]) throw new Error(`no set-password mail for ${to}`);
-    return match[1];
-  }
-}
-
 export interface TestContext {
   app: NestFastifyApplication;
-  mailer: FakeMailer;
   db: RawPrismaClient;
   close(): Promise<void>;
 }
@@ -39,13 +23,11 @@ export async function createTestContext(): Promise<TestContext> {
   if (!testUrl?.includes('_test')) throw new Error('TEST_DATABASE_URL must point at a *_test database');
 
   const config = loadConfig({ ...process.env, NODE_ENV: 'test', DATABASE_URL: testUrl, APP_ORIGIN: ORIGIN });
-  const mailer = new FakeMailer();
-  const app = await createApp(config, { mailer });
+  const app = await createApp(config);
   await app.getHttpAdapter().getInstance().ready();
   const db = createPrismaClient(testUrl);
   return {
     app,
-    mailer,
     db,
     async close() {
       await app.close();
@@ -124,16 +106,6 @@ export async function createPlatformAdmin(ctx: TestContext): Promise<{ cookie: s
   return { cookie: await login(ctx, `admin-${id}`, password) };
 }
 
-/** Accepts the latest invite sent to `email` and logs in. */
-export async function acceptInvite(ctx: TestContext, email: string, username: string): Promise<string> {
-  const password = testPassword();
-  const res = await call(ctx, 'POST', '/api/auth/set-password', {
-    body: { token: ctx.mailer.tokenFor(email), password },
-  });
-  if (res.status !== 204) throw new Error(`set-password failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return login(ctx, username, password);
-}
-
 export interface TestCompany {
   id: string;
   managerCookie: string;
@@ -143,7 +115,7 @@ export interface TestCompany {
 export async function createCompany(ctx: TestContext, adminCookie: string): Promise<TestCompany> {
   const id = unique();
   const managerUsername = `mgr-${id}`;
-  const email = `${managerUsername}@example.test`;
+  const password = testPassword();
   const res = await call(ctx, 'POST', '/api/platform/companies', {
     cookie: adminCookie,
     body: {
@@ -153,11 +125,11 @@ export async function createCompany(ctx: TestContext, adminCookie: string): Prom
       crNumber: '1010101010',
       subscriptionStart: '2026-01-01',
       subscriptionEnd: '2099-12-31',
-      manager: { name: 'مدير اختبار', username: managerUsername, email },
+      manager: { name: 'مدير اختبار', username: managerUsername, password },
     },
   });
   if (res.status !== 201) throw new Error(`create company failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { id: res.body.id, managerUsername, managerCookie: await acceptInvite(ctx, email, managerUsername) };
+  return { id: res.body.id, managerUsername, managerCookie: await login(ctx, managerUsername, password) };
 }
 
 export const branchBody = (name: string) => ({

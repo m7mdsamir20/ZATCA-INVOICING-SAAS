@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
-import { loginSchema, setPasswordSchema, type CurrentUser } from '@zatca/shared';
+import { changePasswordSchema, loginSchema, type CurrentUser } from '@zatca/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { CONFIG, type AppConfig } from '../config.js';
 import { parse } from '../common/validate.js';
@@ -38,12 +38,11 @@ export class AuthController {
     void reply.clearCookie(this.config.cookieName, { path: '/' });
   }
 
-  @Public()
-  @Post('set-password')
+  @AnyUser()
+  @Post('change-password')
   @HttpCode(204)
-  async setPassword(@Body() body: unknown, @Req() req: FastifyRequest) {
-    const input = parse(setPasswordSchema, body);
-    await this.auth.setPassword(input.token, input.password, req.ip);
+  async changePassword(@Body() body: unknown, @Auth() auth: AuthContext) {
+    await this.auth.changeOwnPassword(auth, parse(changePasswordSchema, body));
   }
 
   @AnyUser()
