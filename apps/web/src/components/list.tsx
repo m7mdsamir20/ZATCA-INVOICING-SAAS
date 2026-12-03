@@ -10,8 +10,8 @@ import { Select, type SelectOption } from './select';
 /**
  * List pages keep their state in the URL (?q=&page=&<filter>=): shareable, back-button friendly and
  * paged on the server. The toolbar has no submit button: filters apply when picked and the search
- * applies while typing (debounced), each time back on page 1. Layout rule (docs/DESIGN.md): filters
- * first, the search box last beside them.
+ * applies while typing (debounced), each time back on page 1. Layout rule (docs/DESIGN.md): the
+ * search box first, stretched over the free width, with the filters beside it at the end.
  */
 
 const SEARCH_DELAY_MS = 300;
@@ -46,7 +46,7 @@ export function ListToolbar({
 }: {
   q?: string | undefined;
   searchHint: string;
-  /** Filters (see FilterSelect); they sit before the search box. */
+  /** Filters (see FilterSelect); they sit after the search box. */
   children?: ReactNode;
   /** Any search or filter applied: shows the "clear" link. */
   active: boolean;
@@ -89,8 +89,7 @@ export function ListToolbar({
   return (
     <ToolbarContext.Provider value={apply}>
       <div role="search" className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-3">
-        {children}
-        <div className="min-w-[14rem] flex-1 sm:max-w-sm">
+        <div className="min-w-[14rem] flex-1">
           <label htmlFor={id} className="sr-only">
             {t('search')}
           </label>
@@ -115,6 +114,7 @@ export function ListToolbar({
             />
           </div>
         </div>
+        {children}
         {active && (
           <Link href={pathname} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-muted hover:text-ledger">
             <X className="size-4" aria-hidden />
