@@ -61,6 +61,7 @@ export interface Branch {
   streetEn: string | null;
   buildingNumber: string | null;
   postalCode: string | null;
+  invoicePrefix: string | null;
   invoiceNumberStart: number;
   isActive: boolean;
   /** Only in the branches list: the link with ZATCA on the current environment. */

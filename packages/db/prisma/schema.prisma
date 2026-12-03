@@ -86,6 +86,9 @@ model Branch {
   buildingNumber String? @db.VarChar(4)
   postalCode     String? @db.VarChar(5)
 
+  /// Prefix of this branch's visible invoice numbers ("RYD" -> RYD-000154), set by the company manager.
+  /// Unique within the company; null only for branches created before it existed (required to issue).
+  invoicePrefix      String? @db.VarChar(6)
   /// First visible invoice number for this branch (lets a company continue its APEX numbering).
   invoiceNumberStart Int     @default(1)
   isActive           Boolean @default(true)
@@ -97,6 +100,7 @@ model Branch {
   users    UserBranch[]
   egsUnits EgsUnit[]
 
+  @@unique([tenantId, invoicePrefix])
   @@index([tenantId, isActive])
 }
 

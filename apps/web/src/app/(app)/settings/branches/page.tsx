@@ -36,6 +36,7 @@ export default async function BranchesPage() {
             <tr>
               <Th>{t('branches.name')}</Th>
               <Th>{t('branches.city')}</Th>
+              <Th num>{t('branches.invoicePrefix')}</Th>
               <Th num>{t('branches.invoiceNumberStart')}</Th>
               <Th>{t('branches.zatca')}</Th>
               <Th num>{t('branches.certExpiresAt')}</Th>
@@ -51,6 +52,7 @@ export default async function BranchesPage() {
                   </Link>
                 </Td>
                 <Td>{locale === 'ar' ? b.city : (b.cityEn ?? b.city)}</Td>
+                <Td num>{b.invoicePrefix ?? <span className="text-st-pending">{t('branches.prefixMissing')}</span>}</Td>
                 <Td num>{b.invoiceNumberStart}</Td>
                 <Td>
                   {!b.zatca ? (

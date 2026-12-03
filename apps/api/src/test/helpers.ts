@@ -184,7 +184,11 @@ export async function createCompany(ctx: TestContext, adminCookie: string): Prom
   };
 }
 
+/** A random invoice prefix: branches of one company need different ones. */
+export const randomPrefix = () => `T${randomBytes(4).toString('hex').slice(0, 5).toUpperCase()}`;
+
 export const branchBody = (name: string) => ({
+  invoicePrefix: randomPrefix(),
   nameAr: `فرع ${name}`,
   nameEn: `Branch ${name}`,
   city: 'الرياض',

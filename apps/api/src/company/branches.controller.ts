@@ -7,6 +7,7 @@ import { DatabaseService } from '../common/database.service.js';
 import { notFound } from '../common/errors.js';
 import { parse, parseId } from '../common/validate.js';
 import { CONFIG, type AppConfig } from '../config.js';
+import { uniqueOr } from '../masterdata/paging.js';
 
 const nullable = (input: BranchInput) => ({
   ...input,
@@ -54,9 +55,9 @@ export class BranchesController {
   @Post()
   async create(@Body() body: unknown, @Tenant() auth: TenantAuth) {
     const input = parse(branchSchema, body);
-    const branch = await this.db.tenant(auth.tenantId).branch.create({
-      data: { tenantId: auth.tenantId, ...nullable(input) },
-    });
+    const branch = await uniqueOr('invoicePrefix.taken', () =>
+      this.db.tenant(auth.tenantId).branch.create({ data: { tenantId: auth.tenantId, ...nullable(input) } }),
+    );
     await this.audit.log({
       tenantId: auth.tenantId,
       actorId: auth.userId,
@@ -73,10 +74,10 @@ export class BranchesController {
   async update(@Param('id') id: string, @Body() body: unknown, @Tenant() auth: TenantAuth) {
     const branchId = parseId(id);
     const input = parse(branchSchema, body);
-    const result = await this.db.tenant(auth.tenantId).branch.updateMany({
-      where: { id: branchId },
-      data: nullable(input),
-    });
+    // TODO(M5): refuse a different prefix once the branch has issued an invoice (docs/UI_PLAN.md §5).
+    const result = await uniqueOr('invoicePrefix.taken', () =>
+      this.db.tenant(auth.tenantId).branch.updateMany({ where: { id: branchId }, data: nullable(input) }),
+    );
     if (result.count === 0) throw notFound();
     await this.audit.log({
       tenantId: auth.tenantId,

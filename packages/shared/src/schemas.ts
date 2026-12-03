@@ -147,6 +147,12 @@ export const branchSchema = nationalAddressSchema.extend({
   nameAr: text(120).min(2),
   nameEn: text(120).min(2),
   crNumber: crNumberSchema.optional().or(z.literal('').transform(() => undefined)),
+  /** Visible invoice number prefix of the branch: 2–6 Latin letters or digits, stored upper-case. */
+  invoicePrefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,6}$/, 'invoicePrefix.invalid'),
   invoiceNumberStart: z.coerce.number().int().min(1).max(999_999_999).default(1),
   isActive: z.boolean().default(true),
 });

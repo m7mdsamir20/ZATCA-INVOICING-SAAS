@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, createCompany, createPlatformAdmin, createTestContext, login, testPassword, unique, type TestCompany, type TestContext } from './helpers.js';
+import { branchBody, call, createCompany, createPlatformAdmin, createTestContext, login, testPassword, unique, type TestCompany, type TestContext } from './helpers.js';
 
 let ctx: TestContext;
 let a: TestCompany;
@@ -179,7 +179,7 @@ describe('isolation between companies', () => {
 describe('permissions', () => {
   it('needs masterdata.manage (the viewer and collector roles do not have it)', async () => {
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body as { id: string; key: string }[];
-    const branchId = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: { nameAr: 'فرع', nameEn: 'Branch', city: 'الرياض' } })).body.id;
+    const branchId = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: branchBody('M') })).body.id;
     for (const key of ['viewer', 'collector']) {
       const username = `${key}-${unique()}`;
       const password = testPassword();
@@ -198,7 +198,7 @@ describe('permissions', () => {
 
   it('the data-entry role can manage them', async () => {
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body as { id: string; key: string }[];
-    const branchId = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: { nameAr: 'فرع', nameEn: 'Branch', city: 'الرياض' } })).body.id;
+    const branchId = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: branchBody('M') })).body.id;
     const username = `entry-${unique()}`;
     const password = testPassword();
     await call(ctx, 'POST', '/api/company/users', {

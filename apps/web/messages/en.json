@@ -164,6 +164,10 @@
     },
     "purchaseOrder": {
       "taken": "This project already has a purchase order with this number."
+    },
+    "invoicePrefix": {
+      "invalid": "The prefix is 2 to 6 Latin letters (A–Z) or digits only.",
+      "taken": "Another branch of the company already uses this prefix."
     }
   },
   "auth": {
@@ -319,7 +323,11 @@
     "numbering": "Numbering",
     "created": "Branch added.",
     "create": "Add branch",
-    "certExpiresAt": "Certificate expires"
+    "certExpiresAt": "Certificate expires",
+    "invoicePrefix": "Invoice number prefix",
+    "invoicePrefixHint": "2 to 6 Latin letters or digits, different from your other branches. It cannot change after the first invoice.",
+    "firstNumber": "The first invoice will be numbered <n>{number}</n>",
+    "prefixMissing": "Not set"
   },
   "users": {
     "title": "Users",
