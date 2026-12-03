@@ -35,7 +35,9 @@ export async function api<T = void>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | '
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const err = data && typeof data === 'object' && 'error' in data ? (data as ApiErrorBody) : { error: 'internal' };
+    // The API always answers errors as JSON; a 5xx without it comes from the proxy (API down).
+    const err =
+      data && typeof data === 'object' && 'error' in data ? (data as ApiErrorBody) : { error: res.status >= 500 ? 'network' : 'internal' };
     throw new ApiRequestError(res.status, err);
   }
   return data as T;
