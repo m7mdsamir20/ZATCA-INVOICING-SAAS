@@ -202,7 +202,8 @@
       "exceedsAvailable": "The credit note is larger than what is available on the invoice."
     },
     "document": {
-      "notDraft": "This document is already approved, so it cannot be edited or deleted."
+      "notDraft": "This document is already approved, so it cannot be edited or deleted.",
+      "changed": "The document was changed at the same moment. Reopen it, check it, then approve."
     },
     "invoice": {
       "prefixMissing": "Set the invoice code in Settings → Company details first."

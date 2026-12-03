@@ -233,6 +233,29 @@ describe('approval', () => {
     await expect(ctx.db.documentLine.delete({ where: { id: line.id } })).rejects.toThrow();
   });
 
+  it('never signs lines other than the ones it keeps when a save races the approval', async () => {
+    for (let round = 0; round < 4; round++) {
+      const before = `قبل ${unique()}`;
+      const after = `بعد ${unique()}`;
+      const id = await draft(a.managerCookie, invoice({ lines: [{ description: before, quantity: '1', unitPrice: '10' }] }));
+      const [, approval] = await Promise.all([
+        call(ctx, 'PUT', `/api/invoices/${id}`, { cookie: a.managerCookie, body: invoice({ lines: [{ description: after, quantity: '3', unitPrice: '20' }] }) }),
+        approve(id),
+      ]);
+      const doc = await get(id);
+      if (doc.status === 'DRAFT') {
+        // The save came first: approval refused to sign what it had not read.
+        expect([400, 409]).toContain(approval.status);
+        continue;
+      }
+      const xml = (await ctx.app.inject({ method: 'GET', url: `/api/documents/${id}/xml`, headers: { cookie: a.managerCookie } })).body;
+      const stored = doc.lines.map((l: { description: string }) => l.description);
+      expect(stored).toHaveLength(1);
+      expect(xml).toContain(stored[0]);
+      expect(xml).not.toContain(stored[0] === before ? after : before);
+    }
+  });
+
   it('reports a simplified invoice in the background', async () => {
     const id = await draft(a.managerCookie, invoice({ profile: 'SIMPLIFIED', customerId: undefined, discount: '0' }));
     const res = await approve(id);

@@ -73,9 +73,13 @@ export class IssueService {
         // 1. The EGS unit row: one issuer at a time, so ICV and PIH form one chain.
         const [locked] = await tx.$queryRaw<{ icv: bigint; pih: string }[]>`SELECT icv, pih FROM EgsUnit WHERE id = ${unit.id} AND tenantId = ${tenantId} FOR UPDATE`;
         if (!locked) throw notFound();
-        // 2. The document itself: still a draft?
+        // 2. The document itself: still a draft, and still the draft read above? Everything signed
+        // below (lines, totals, parties) comes from that read; a save in between (which replaces the
+        // lines) must not slip under the signature, so the approver is asked to look again.
         const [current] = await tx.$queryRaw<{ status: string }[]>`SELECT status FROM Document WHERE id = ${id} AND tenantId = ${tenantId} FOR UPDATE`;
         if (current?.status !== 'DRAFT') throw conflict('document.notDraft');
+        const latest = await tx.document.findFirst({ where: { id }, select: { updatedAt: true } });
+        if (latest?.updatedAt.getTime() !== doc.updatedAt.getTime()) throw conflict('document.changed');
         // 3. A credit note may not take more than what is left of its invoice.
         if (doc.kind === 'CREDIT') {
           await tx.$queryRaw`SELECT id FROM Document WHERE id = ${doc.originalId} AND tenantId = ${tenantId} FOR UPDATE`;
@@ -110,8 +114,10 @@ export class IssueService {
 
         // Lines first: the database refuses line changes once the document is not a draft.
         for (const [i, l] of doc.lines.entries()) {
-          await tx.documentLine.updateMany({ where: { id: l.id }, data: totals.lines[i]! });
+          const line = await tx.documentLine.updateMany({ where: { id: l.id, documentId: id }, data: totals.lines[i]! });
+          if (line.count !== 1) throw conflict('document.changed');
         }
+        if ((await tx.documentLine.count({ where: { documentId: id } })) !== doc.lines.length) throw conflict('document.changed');
         await tx.document.updateMany({
           where: { id, status: 'DRAFT' },
           data: {
