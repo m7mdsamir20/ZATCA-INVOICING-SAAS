@@ -33,7 +33,6 @@ export default async function UsersPage() {
             <Th>{t('users.name')}</Th>
             <Th>{t('users.username')}</Th>
             <Th>{t('users.role')}</Th>
-            <Th>{t('users.branches')}</Th>
             <Th>{t('users.status')}</Th>
             <Th num>{t('users.lastLogin')}</Th>
           </tr>
@@ -56,9 +55,6 @@ export default async function UsersPage() {
                 <span dir="ltr">{u.username}</span>
               </Td>
               <Td>{u.role ? localName(u.role, locale) : t('common.none')}</Td>
-              <Td className="max-w-[16rem] text-xs">
-                {u.role?.key === 'owner' ? t('shell.allBranches') : u.branches.map((b) => localName(b, locale)).join('، ') || t('common.none')}
-              </Td>
               <Td>
                 <Stamp tone={userTone(u.status)}>{t(`status.${u.status}`)}</Stamp>
               </Td>

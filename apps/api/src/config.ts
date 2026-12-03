@@ -16,6 +16,8 @@ const schema = z.object({
   ZATCA_ENV: z.enum(['sandbox', 'simulation', 'production']).optional(),
   /** Overrides ZATCA's URL — tests and a local mock only; refused in production. */
   ZATCA_BASE_URL: z.url().optional(),
+  /** Chromium that prints PDFs; unset = the one `playwright-core install chromium-headless-shell` installs. */
+  PDF_CHROMIUM_PATH: z.string().min(1).optional(),
 });
 
 export type AppConfig = Omit<z.infer<typeof schema>, 'ZATCA_ENV'> & {

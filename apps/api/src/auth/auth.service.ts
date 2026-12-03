@@ -179,13 +179,6 @@ export class AuthService {
         role: { select: { id: true, key: true, nameAr: true, nameEn: true } },
       },
     });
-    const branches = auth.tenantId
-      ? await this.db.tenant(auth.tenantId).branch.findMany({
-          where: { id: { in: [...auth.branchIds] }, isActive: true },
-          select: { id: true, nameAr: true, nameEn: true },
-          orderBy: { createdAt: 'asc' },
-        })
-      : [];
     return {
       id: user.id,
       name: user.name,
@@ -197,7 +190,6 @@ export class AuthService {
       company: user.tenant,
       role: user.role,
       permissions: user.role?.key === OWNER_ROLE_KEY ? [...PERMISSIONS] : [...auth.permissions].filter(isPermission),
-      branches,
     };
   }
 }

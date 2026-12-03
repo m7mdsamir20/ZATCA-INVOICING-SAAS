@@ -36,10 +36,10 @@ export class CompaniesService {
         subscriptionStart: true,
         subscriptionEnd: true,
         createdAt: true,
-        _count: { select: { branches: true, users: true } },
+        _count: { select: { users: true } },
       },
     });
-    return tenants.map(({ _count, ...t }) => ({ ...t, branchCount: _count.branches, userCount: _count.users }));
+    return tenants.map(({ _count, ...t }) => ({ ...t, userCount: _count.users }));
   }
 
   async get(id: string) {
@@ -55,7 +55,7 @@ export class CompaniesService {
         subscriptionStart: true,
         subscriptionEnd: true,
         createdAt: true,
-        _count: { select: { branches: true, users: true } },
+        _count: { select: { users: true } },
         users: {
           where: { role: { key: OWNER_ROLE_KEY } },
           select: { id: true, name: true, username: true, email: true, status: true, lastLoginAt: true },
@@ -64,7 +64,7 @@ export class CompaniesService {
     });
     if (!tenant) throw notFound();
     const { _count, users, ...rest } = tenant;
-    return { ...rest, branchCount: _count.branches, userCount: _count.users, managers: users };
+    return { ...rest, userCount: _count.users, managers: users };
   }
 
   /** Creates the company, its preset roles, the default VAT rate and the manager (with the password the admin chose). */

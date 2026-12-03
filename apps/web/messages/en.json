@@ -44,9 +44,7 @@
   "status": {
     "ACTIVE": "Active",
     "DISABLED": "Disabled",
-    "SUSPENDED": "Suspended",
-    "branchActive": "Active",
-    "branchInactive": "Inactive"
+    "SUSPENDED": "Suspended"
   },
   "errors": {
     "title": "That didn't go through",
@@ -88,12 +86,7 @@
       "selfLockout": "You can't disable your own account or change your own role.",
       "lastOwner": "At least one active company manager must remain.",
       "ownerOnly": "Only a company manager can handle company manager accounts and their role.",
-      "outOfReach": "This user has permissions or branches you don't have, so you can't edit them or set their password."
-    },
-    "branches": {
-      "required": "Choose at least one branch.",
-      "notFound": "One of the chosen branches doesn't exist.",
-      "beyondOwn": "You can't grant branches you don't have."
+      "outOfReach": "This user has permissions you don't have, so you can't edit them or set their password."
     },
     "vatNumber": {
       "invalid": "VAT number is 15 digits, starting and ending with 3.",
@@ -134,7 +127,8 @@
     "taxRate": {
       "invalid": "Use a rate from 0 to 100 with at most two decimals.",
       "dateTaken": "Another rate already starts on this date.",
-      "alreadyEffective": "A rate that has already taken effect can’t be deleted."
+      "alreadyEffective": "A rate that has already taken effect can’t be deleted.",
+      "none": "No VAT rate is in effect on this date. Add one in the VAT rate settings."
     },
     "mfa": {
       "invalid": "That code is wrong or was already used."
@@ -144,10 +138,11 @@
       "tooLarge": "The logo is larger than 512 KB."
     },
     "zatca": {
-      "addressIncomplete": "Complete and save the branch's national address (street, building number, district, city, postal code), then connect.",
-      "alreadyLinked": "This branch is already connected.",
-      "busy": "A connection is already running for this branch. Wait for it to finish.",
-      "branchInactive": "Activate the branch first, then connect it."
+      "addressIncomplete": "Complete and save the company's national address (street, building number, district, city, postal code) in the company details, then connect.",
+      "alreadyLinked": "The company is already connected.",
+      "busy": "A connection is already running. Wait for it to finish.",
+      "notLinked": "The company is not linked with ZATCA. Link it in Settings → ZATCA connection, then approve.",
+      "profileNotAllowed": "The company's ZATCA link does not allow this invoice type."
     },
     "otp": {
       "invalid": "The code is 6 digits.",
@@ -155,7 +150,9 @@
     },
     "customer": {
       "required": "Choose the customer.",
-      "notFound": "Customer not found."
+      "notFound": "Customer not found.",
+      "addressIncomplete": "A tax invoice needs the customer's full national address (street, building number, district, city, postal code). Complete it on the customer page.",
+      "idMissing": "The customer needs a VAT number, a commercial registration or another ID."
     },
     "project": {
       "required": "Choose the project.",
@@ -163,11 +160,57 @@
       "taken": "This customer already has a project with this name."
     },
     "purchaseOrder": {
-      "taken": "This project already has a purchase order with this number."
+      "taken": "This project already has a purchase order with this number.",
+      "notFound": "The purchase order is not in this project."
     },
     "invoicePrefix": {
-      "invalid": "The prefix is 2 to 6 Latin letters (A–Z) or digits only.",
-      "taken": "Another branch of the company already uses this prefix."
+      "invalid": "The code is 2 to 6 Latin letters (A–Z) or digits only.",
+      "locked": "The code and start number cannot change after the first document is issued."
+    },
+    "line": {
+      "description": "Enter the line description.",
+      "quantity": "Quantity is a number above zero, up to 6 decimals.",
+      "unitPrice": "Price is a positive number, up to 6 decimals."
+    },
+    "lines": {
+      "required": "Add at least one line."
+    },
+    "discount": {
+      "invalid": "Discount is a positive number with up to 2 decimals.",
+      "tooLarge": "The discount is larger than the lines total."
+    },
+    "date": {
+      "invalid": "Invalid date."
+    },
+    "dueDate": {
+      "beforeSupply": "The due date must be on or after the supply date."
+    },
+    "original": {
+      "required": "Choose the original invoice.",
+      "notAccepted": "Notes can only be made on invoices accepted by ZATCA."
+    },
+    "noteType": {
+      "required": "Choose the note type."
+    },
+    "reason": {
+      "required": "Enter the reason (at least 3 characters)."
+    },
+    "kind": {
+      "fixed": "The note type cannot change after it is created."
+    },
+    "note": {
+      "exceedsAvailable": "The credit note is larger than what is available on the invoice."
+    },
+    "document": {
+      "notDraft": "This document is already approved, so it cannot be edited or deleted."
+    },
+    "invoice": {
+      "prefixMissing": "Set the invoice code in Settings → Company details first."
+    },
+    "pdf": {
+      "busy": "Printing is busy with other documents. Try again in a moment.",
+      "unavailable": "The print file could not be prepared. Try again, and tell support if it keeps happening.",
+      "tooMany": "Too many print requests in a short time. Wait a minute and try again."
     }
   },
   "auth": {
@@ -203,9 +246,7 @@
   "shell": {
     "language": "العربية",
     "languageLabel": "Change language",
-    "account": "My account",
-    "branches": "Branches",
-    "allBranches": "All branches"
+    "account": "My account"
   },
   "comingSoon": {
     "title": "This screen isn't built yet",
@@ -216,7 +257,7 @@
     "lead": "A summary of invoices and their ZATCA status will appear here once invoicing is live.",
     "setupTitle": "Set up the company",
     "setupProfile": "Complete the company details and national address",
-    "setupBranches": "Add branches",
+    "setupZatca": "Connect the company with ZATCA",
     "setupUsers": "Add users and set their permissions"
   },
   "companies": {
@@ -228,7 +269,6 @@
     "nameEn": "Company name (English)",
     "vatNumber": "VAT number",
     "crNumber": "Commercial registration",
-    "branches": "Branches",
     "users": "Users",
     "status": "Status",
     "subscription": "Subscription",
@@ -258,7 +298,7 @@
     "title": "Settings",
     "tabs": {
       "company": "Company",
-      "branches": "Branches",
+      "zatca": "ZATCA connection",
       "bankAccount": "Bank account",
       "taxRates": "VAT",
       "users": "Users",
@@ -305,30 +345,6 @@
     "buildingNumber": "Building number",
     "postalCode": "Postal code"
   },
-  "branches": {
-    "title": "Branches",
-    "new": "New branch",
-    "empty": "No branches yet. Each branch connects to ZATCA on its own and numbers its invoices separately.",
-    "name": "Branch",
-    "nameAr": "Branch name (Arabic)",
-    "nameEn": "Branch name (English)",
-    "crNumber": "Branch commercial registration",
-    "city": "City",
-    "zatca": "ZATCA connection",
-    "notLinked": "Not connected",
-    "invoiceNumberStart": "First invoice number",
-    "invoiceNumberHint": "If this branch issued invoices in a previous system, start from the next number after the last one.",
-    "isActive": "Branch is active",
-    "basics": "Branch details",
-    "numbering": "Numbering",
-    "created": "Branch added.",
-    "create": "Add branch",
-    "certExpiresAt": "Certificate expires",
-    "invoicePrefix": "Invoice number prefix",
-    "invoicePrefixHint": "2 to 6 Latin letters or digits, different from your other branches. It cannot change after the first invoice.",
-    "firstNumber": "The first invoice will be numbered <n>{number}</n>",
-    "prefixMissing": "Not set"
-  },
   "users": {
     "title": "Users",
     "new": "New user",
@@ -338,13 +354,10 @@
     "email": "Email",
     "phone": "Mobile",
     "role": "Role",
-    "branches": "Allowed branches",
-    "allBranchesOwner": "The company manager sees every branch.",
-    "noBranches": "Add a branch first from the Branches tab.",
     "status": "Status",
     "lastLogin": "Last sign-in",
     "created": "User created.",
-    "access": "Permissions and branches",
+    "access": "Permissions",
     "account": "Account",
     "statusActive": "Active",
     "statusDisabled": "Disabled",
@@ -385,7 +398,7 @@
       "view": "Reports"
     },
     "settings": {
-      "manage": "Settings, branches, ZATCA connection and VAT"
+      "manage": "Settings, ZATCA connection and VAT"
     },
     "users": {
       "manage": "Users and permissions"
@@ -450,7 +463,7 @@
   },
   "zatca": {
     "title": "ZATCA connection",
-    "intro": "Each branch connects to ZATCA on its own, with its own certificate. Once connected, its invoices are sent to ZATCA automatically when approved.",
+    "intro": "The company connects to ZATCA once, with its own certificate. Once connected, invoices are sent to ZATCA automatically when approved.",
     "env": {
       "label": "Environment",
       "sandbox": "Developer sandbox (test)",
@@ -458,9 +471,9 @@
       "production": "Production"
     },
     "invoiceType": {
-      "label": "Invoice types",
-      "1100": "Standard and simplified",
       "1000": "Standard only (businesses)",
+      "1100": "Standard and simplified",
+      "label": "Invoice types",
       "0100": "Simplified only (consumers)"
     },
     "otp": "One-time code (OTP)",
@@ -495,7 +508,7 @@
     "linkedAt": "Connected on",
     "certExpiresAt": "Certificate expires",
     "certSerial": "Certificate serial number",
-    "linkedNote": "This branch is connected. Its invoices are signed with its certificate and sent to ZATCA automatically when approved.",
+    "linkedNote": "The company is connected. Invoices are signed with its certificate and sent to ZATCA automatically when approved.",
     "documents": {
       "standard": {
         "invoice": "Tax invoice",
@@ -577,5 +590,188 @@
     "customer": "Customer",
     "chooseProject": "Choose the project",
     "noProjects": "Add a project first from the Projects page."
+  },
+  "documents": {
+    "kinds": {
+      "INVOICE": "Invoice",
+      "CREDIT": "Credit note",
+      "DEBIT": "Debit note"
+    },
+    "statuses": {
+      "DRAFT": "Under review",
+      "ISSUED": "Waiting for ZATCA",
+      "CLEARED": "Cleared by ZATCA",
+      "REPORTED": "Reported to ZATCA",
+      "REJECTED": "Rejected",
+      "withWarnings": "Accepted with warnings"
+    },
+    "profiles": {
+      "STANDARD": "Tax",
+      "SIMPLIFIED": "Simplified"
+    },
+    "profileHints": {
+      "STANDARD": "For businesses (B2B): cleared by ZATCA before it is handed over.",
+      "SIMPLIFIED": "For individuals (B2C): handed over at once, reported to ZATCA within 24 hours."
+    },
+    "paymentMethods": {
+      "CASH": "Cash",
+      "CREDIT": "On credit",
+      "BANK_TRANSFER": "Bank transfer",
+      "CARD": "Card",
+      "OTHER": "Not specified"
+    },
+    "noteTypes": {
+      "RETURN": "Return",
+      "DISCOUNT": "Discount",
+      "PRICE": "Price correction",
+      "CANCEL": "Invoice cancellation"
+    },
+    "tabs": {
+      "all": "All",
+      "review": "Under review",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "pending": "Waiting for ZATCA"
+    },
+    "number": "Number",
+    "date": "Date",
+    "customer": "Customer",
+    "noCustomer": "No customer",
+    "profile": "Type",
+    "invoiceProfile": "Invoice type",
+    "project": "Project",
+    "purchaseOrder": "Purchase order",
+    "none": "None",
+    "supplyDate": "Supply date",
+    "dueDate": "Due date",
+    "issueDate": "Issue date",
+    "issueDateHint": "Recorded automatically on approval.",
+    "paymentMethod": "Payment method",
+    "discount": "Discount",
+    "discountHint": "Before VAT.",
+    "beforeVat": "Before VAT",
+    "vat": "VAT",
+    "total": "Total",
+    "status": "Status",
+    "from": "From",
+    "to": "To",
+    "draftNumber": "Draft",
+    "basics": "Details",
+    "linesTitle": "Lines",
+    "linesHint": "Press Enter in the last box to add a line.",
+    "line": {
+      "number": "#",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price before VAT",
+      "vatRate": "VAT rate",
+      "net": "Before VAT",
+      "vat": "VAT",
+      "total": "Total incl. VAT",
+      "add": "New line",
+      "remove": "Remove line {n}"
+    },
+    "totals": {
+      "title": "Totals",
+      "lineExtension": "Total before discount",
+      "discount": "Discount",
+      "taxable": "Taxable amount",
+      "vat": "VAT {rate}%",
+      "due": "Total incl. VAT",
+      "calculating": "Calculating…"
+    },
+    "save": "Save",
+    "saveApprove": "Save and approve",
+    "approve": "Approve",
+    "approving": "Approving and sending to ZATCA…",
+    "approveTitle": "Approve document",
+    "approveBody": "On approval the document gets its number, is signed and sent to ZATCA automatically; it can no longer be edited or deleted. Corrections are made with a credit or debit note.",
+    "approveConfirm": "Approve and send",
+    "deleteConfirm": "Delete this draft permanently?",
+    "deleted": "Deleted.",
+    "print": "Print",
+    "pdf": "Download PDF",
+    "xml": "Download XML",
+    "copy": "Copy to a new invoice",
+    "creditNote": "Credit note",
+    "debitNote": "Debit note",
+    "cancel": "Cancel",
+    "vatRateValue": "{rate}%",
+    "zatcaTitle": "ZATCA response",
+    "zatcaWaiting": "No answer from ZATCA yet. The system sends it again automatically.",
+    "zatcaRetry": "Attempt {n}; next attempt {at}.",
+    "zatcaNone": "The document is sent to ZATCA automatically when approved.",
+    "zatcaAcceptedAt": "Accepted on",
+    "zatcaRejectedAt": "Rejected on",
+    "zatcaWarnings": "ZATCA notes",
+    "zatcaErrors": "Rejection reasons",
+    "rejectedHelp": "A rejected document cannot be edited. Copy it to a new invoice, correct it there and approve it again.",
+    "icv": "Invoice counter (ICV)",
+    "uuid": "UUID",
+    "qr": "QR code",
+    "eventsTitle": "History",
+    "system": "System",
+    "events": {
+      "document": {
+        "created": "Created",
+        "updated": "Edited",
+        "approved": "Approved and sent to ZATCA",
+        "cleared": "Cleared by ZATCA",
+        "reported": "Reported to ZATCA",
+        "rejected": "Rejected by ZATCA"
+      }
+    },
+    "createdBy": "Created by",
+    "approvedBy": "Approved by",
+    "balanceTitle": "Invoice balance",
+    "balance": {
+      "total": "Invoice total",
+      "credited": "Credit notes",
+      "debited": "Debit notes",
+      "available": "Available for credit"
+    },
+    "notesTitle": "Notes on this invoice",
+    "noNotes": "No notes on this invoice.",
+    "original": "Original invoice",
+    "reason": "Reason",
+    "noteType": "Note type",
+    "noInvoiceCode": "The invoice code is not set yet: you can save the draft and approve it once the code is set in the company settings.",
+    "notLinked": "The company is not linked with ZATCA yet: you can save the draft and approve it once linked (Settings → ZATCA connection)."
+  },
+  "invoices": {
+    "title": "Invoices",
+    "new": "New invoice",
+    "edit": "Edit invoice",
+    "searchHint": "Search by invoice number, customer name or VAT number",
+    "empty": "No invoices yet. Start a new one; it stays under review until approved.",
+    "emptyTab": "No invoices in this tab."
+  },
+  "notes": {
+    "title": "Credit and debit notes",
+    "credit": "Credit",
+    "debit": "Debit",
+    "newCredit": "New credit note",
+    "newDebit": "New debit note",
+    "editCredit": "Edit credit note",
+    "editDebit": "Edit debit note",
+    "searchHint": "Search by note number, original invoice or customer",
+    "empty": "No notes. A note is made from an invoice accepted by ZATCA, or here by choosing the invoice.",
+    "pickOriginal": "Choose the invoice",
+    "searchOriginal": "Search by invoice number or customer name",
+    "noOriginals": "No matching accepted invoices.",
+    "reasonHint": "Required by ZATCA and shown on the printout.",
+    "creditHint": "Lowers the invoice value: return, discount after sale, price correction or cancellation. Never above what is available.",
+    "debitHint": "Raises the invoice value, e.g. a price charged too low."
+  },
+  "numbering": {
+    "title": "Invoice numbering",
+    "intro": "The invoice code comes before the number of every invoice and note. Set it before the first approval.",
+    "locked": "The code and start number cannot change after the first document is issued.",
+    "invoicePrefix": "Invoice code",
+    "invoicePrefixHint": "2 to 6 Latin letters or digits.",
+    "invoiceNumberStart": "First invoice number",
+    "invoiceNumberHint": "If the company issued invoices in a previous system, start from the next number after the last one.",
+    "firstNumber": "The first invoice will be numbered <n>{number}</n>",
+    "notSet": "Not set"
   }
 }

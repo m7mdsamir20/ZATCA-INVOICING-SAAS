@@ -162,6 +162,31 @@ export function FilterSelect({
   );
 }
 
+/** A date filter in the toolbar (from / to); applies as soon as a full date is picked or cleared. */
+export function DateFilter({ name, label, value }: { name: string; label: string; value?: string | undefined }) {
+  const apply = useContext(ToolbarContext);
+  const id = useId();
+  return (
+    <div className="w-40">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium">
+        {label}
+      </label>
+      <input
+        // Remount when the URL changes (clear link, back button) so the shown value follows it.
+        key={value ?? ''}
+        id={id}
+        type="date"
+        defaultValue={value ?? ''}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v)) apply?.({ [name]: v || undefined });
+        }}
+        className="num h-9 w-full rounded-md border border-rule-strong bg-sheet px-2 text-sm text-ink hover:border-ledger/60"
+      />
+    </div>
+  );
+}
+
 /** "1–25 of 130" with previous/next, keeping the search and filters. */
 export function Pager({ page, pageSize, total, params }: { page: number; pageSize: number; total: number; params: Record<string, string | undefined> }) {
   const t = useTranslations('list');

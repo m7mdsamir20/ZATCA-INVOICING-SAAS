@@ -11,7 +11,7 @@ export const PERMISSIONS = [
   'receipts.manage', // payment receipts
   'masterdata.manage', // customers, projects, purchase orders
   'reports.view',
-  'settings.manage', // company data, branches, ZATCA onboarding, banks, VAT rates
+  'settings.manage', // company data, invoice numbering, ZATCA onboarding, bank, VAT rates
   'users.manage', // users and roles
 ] as const;
 

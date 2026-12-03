@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  branchBody,
   call,
   createCompany,
   createPlatformAdmin,
@@ -14,7 +13,6 @@ import {
 
 let ctx: TestContext;
 let co: TestCompany;
-let branch: string;
 let roles: { id: string; key: string | null; isSystem: boolean }[];
 
 const roleId = (key: string) => roles.find((r) => r.key === key)!.id;
@@ -25,7 +23,7 @@ async function invite(key: string) {
   const password = testPassword();
   const res = await call(ctx, 'POST', '/api/company/users', {
     cookie: co.managerCookie,
-    body: { name: `user ${key}`, username, password, roleId: roleId(key), branchIds: [branch] },
+    body: { name: `user ${key}`, username, password, roleId: roleId(key) },
   });
   expect(res.status).toBe(201);
   return { id: res.body.id as string, username, cookie: await login(ctx, username, password) };
@@ -35,7 +33,6 @@ beforeAll(async () => {
   ctx = await createTestContext();
   const admin = await createPlatformAdmin(ctx);
   co = await createCompany(ctx, admin.cookie);
-  branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: co.managerCookie, body: branchBody('R') })).body.id;
   roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: co.managerCookie })).body;
 });
 afterAll(async () => {
@@ -65,11 +62,11 @@ describe('preset roles', () => {
 });
 
 describe('permissions are enforced by the API', () => {
-  it('a data-entry user cannot manage users, roles, branches or the company profile', async () => {
+  it('a data-entry user cannot manage users, roles, the ZATCA link or the company profile', async () => {
     const entry = await invite('data_entry');
     expect((await call(ctx, 'GET', '/api/company/users', { cookie: entry.cookie })).status).toBe(403);
     expect((await call(ctx, 'GET', '/api/company/roles', { cookie: entry.cookie })).status).toBe(403);
-    expect((await call(ctx, 'GET', '/api/company/branches', { cookie: entry.cookie })).status).toBe(403);
+    expect((await call(ctx, 'GET', '/api/company/zatca', { cookie: entry.cookie })).status).toBe(403);
     const put = await call(ctx, 'PUT', '/api/company/profile', {
       cookie: entry.cookie,
       body: { nameAr: 'x x', nameEn: 'x x', crNumber: '1010101010', city: 'x' },
@@ -90,7 +87,7 @@ describe('permissions are enforced by the API', () => {
     expect(custom.status).toBe(201);
     const upd = await call(ctx, 'PUT', `/api/company/users/${viewer.id}`, {
       cookie: co.managerCookie,
-      body: { name: 'user viewer', roleId: custom.body.id, branchIds: [branch], status: 'ACTIVE' },
+      body: { name: 'user viewer', roleId: custom.body.id, status: 'ACTIVE' },
     });
     expect(upd.status).toBe(204);
     expect((await call(ctx, 'GET', '/api/company/users', { cookie: viewer.cookie })).status).toBe(200);
@@ -101,7 +98,7 @@ describe('permissions are enforced by the API', () => {
     expect((await call(ctx, 'GET', '/api/auth/me', { cookie: collector.cookie })).status).toBe(200);
     const res = await call(ctx, 'PUT', `/api/company/users/${collector.id}`, {
       cookie: co.managerCookie,
-      body: { name: 'user collector', roleId: roleId('collector'), branchIds: [branch], status: 'DISABLED' },
+      body: { name: 'user collector', roleId: roleId('collector'), status: 'DISABLED' },
     });
     expect(res.status).toBe(204);
     expect((await call(ctx, 'GET', '/api/auth/me', { cookie: collector.cookie })).status).toBe(401);
@@ -121,7 +118,7 @@ describe('the company always keeps a manager', () => {
     const me = (await call(ctx, 'GET', '/api/auth/me', { cookie: co.managerCookie })).body;
     const res = await call(ctx, 'PUT', `/api/company/users/${me.id}`, {
       cookie: co.managerCookie,
-      body: { name: me.name, roleId: roleId('viewer'), branchIds: [branch], status: 'ACTIVE' },
+      body: { name: me.name, roleId: roleId('viewer'), status: 'ACTIVE' },
     });
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('user.selfLockout');
@@ -155,7 +152,7 @@ describe('validation', () => {
   it('rejects duplicate usernames across the platform', async () => {
     const res = await call(ctx, 'POST', '/api/company/users', {
       cookie: co.managerCookie,
-      body: { name: 'dup', username: co.managerUsername, password: testPassword(), roleId: roleId('viewer'), branchIds: [branch] },
+      body: { name: 'dup', username: co.managerUsername, password: testPassword(), roleId: roleId('viewer') },
     });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('username.taken');

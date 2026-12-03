@@ -4,7 +4,7 @@ import { OWNER_ROLE_KEY } from '@zatca/shared';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { CheckboxGroup, Form, PasswordField, SelectField, TextField } from '@/components/form';
+import { Form, PasswordField, SelectField, TextField } from '@/components/form';
 import { Section, Sheet } from '@/components/ui';
 import { api } from '@/lib/api.client';
 import { localName } from '@/lib/format';
@@ -19,7 +19,6 @@ export function UserForm({ user, options, isSelf }: { user?: UserRow; options: U
   const locale = useLocale();
   const router = useRouter();
   const [roleId, setRoleId] = useState(user?.role?.id ?? options.roles.find((r) => r.key !== OWNER_ROLE_KEY)?.id ?? '');
-  const isOwnerRole = options.roles.find((r) => r.id === roleId)?.key === OWNER_ROLE_KEY;
 
   async function save(data: FormData) {
     const common = {
@@ -27,7 +26,6 @@ export function UserForm({ user, options, isSelf }: { user?: UserRow; options: U
       email: String(data.get('email') ?? ''),
       phone: String(data.get('phone') ?? ''),
       roleId: String(data.get('roleId') ?? ''),
-      branchIds: data.getAll('branchIds').map(String),
     };
     if (user) {
       await api('PUT', `/company/users/${user.id}`, { ...common, status: String(data.get('status') ?? user.status) });
@@ -82,18 +80,6 @@ export function UserForm({ user, options, isSelf }: { user?: UserRow; options: U
             options={options.roles.map((r) => ({ value: r.id, label: localName(r, locale) }))}
           />
           {isSelf && <input type="hidden" name="roleId" value={roleId} />}
-          {isOwnerRole ? (
-            <p className="self-end pb-2 text-xs text-muted sm:col-span-2">{t('users.allBranchesOwner')}</p>
-          ) : options.branches.length === 0 ? (
-            <p className="self-end pb-2 text-xs text-st-pending sm:col-span-2">{t('users.noBranches')}</p>
-          ) : (
-            <CheckboxGroup
-              name="branchIds"
-              legend={t('users.branches')}
-              options={options.branches.map((b) => ({ value: b.id, label: localName(b, locale) }))}
-              defaultValue={user?.branches.map((b) => b.id) ?? (options.branches.length === 1 ? [options.branches[0]!.id] : [])}
-            />
-          )}
         </Section>
         {/* Disabled selects aren't submitted; send the unchanged status explicitly. */}
         {user && statusLocked && <input type="hidden" name="status" value={user.status} />}

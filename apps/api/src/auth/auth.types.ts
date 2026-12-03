@@ -10,8 +10,6 @@ export interface AuthContext {
   roleId: string | null;
   roleKey: string | null;
   permissions: ReadonlySet<Permission>;
-  /** Branches the user may work in. Owners get every branch of the company. */
-  branchIds: readonly string[];
   /** Must pick a new password before anything else (set by the platform admin, SECURITY.md M3). */
   mustChangePassword: boolean;
   ip: string;

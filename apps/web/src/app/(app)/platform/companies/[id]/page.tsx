@@ -50,7 +50,6 @@ export default async function CompanyPage({ params, searchParams }: Props) {
             <Detail label={t('companies.crNumber')}>
               <span dir="ltr" className="num">{company.crNumber}</span>
             </Detail>
-            <Detail label={t('companies.branches')}>{company.branchCount}</Detail>
             <Detail label={t('companies.users')}>{company.userCount}</Detail>
             <Detail label={t('companies.createdAt')}>{formatDate(company.createdAt, locale)}</Detail>
           </dl>

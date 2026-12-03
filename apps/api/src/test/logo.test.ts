@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { branchBody, call, createCompany, createPlatformAdmin, createTestContext, login, testPassword, unique, type TestCompany, type TestContext } from './helpers.js';
+import { call, createCompany, createPlatformAdmin, createTestContext, login, testPassword, unique, type TestCompany, type TestContext } from './helpers.js';
 
 let ctx: TestContext;
 let a: TestCompany;
@@ -72,13 +72,12 @@ describe('company logo', () => {
 
   it('lets any company user see the logo but only settings.manage change it; platform admins neither', async () => {
     await call(ctx, 'PUT', '/api/company/logo', { cookie: a.managerCookie, body: { dataUrl: dataUrl('image/png', PNG) } });
-    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: branchBody('L') })).body.id;
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body;
     const username = `logo-${unique()}`;
     const password = testPassword();
     await call(ctx, 'POST', '/api/company/users', {
       cookie: a.managerCookie,
-      body: { name: 'مشاهد', username, password, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id, branchIds: [branch] },
+      body: { name: 'مشاهد', username, password, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id },
     });
     const viewer = await login(ctx, username, password);
     expect((await call(ctx, 'GET', '/api/company/logo', { cookie: viewer })).status).toBe(200);

@@ -46,6 +46,12 @@ model Tenant {
   phase1StartDate DateTime? @db.Date
   phase2StartDate DateTime? @db.Date
 
+  /// Prefix of the visible invoice numbers ("INV" -> INV-000154), set by the company manager.
+  /// Required to issue; fixed once the company has issued a document.
+  invoicePrefix      String? @db.VarChar(6)
+  /// First visible invoice number (lets a company continue its APEX numbering).
+  invoiceNumberStart Int     @default(1)
+
   /// ACTIVE | SUSPENDED
   status            String   @default("ACTIVE") @db.VarChar(20)
   subscriptionStart DateTime @db.Date
@@ -54,7 +60,6 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branches       Branch[]
   roles          Role[]
   users          User[]
   taxRates       TaxRate[]
@@ -64,44 +69,11 @@ model Tenant {
   customers      Customer[]
   projects       Project[]
   purchaseOrders PurchaseOrder[]
+  documents      Document[]
+  documentLines  DocumentLine[]
+  numberSeries   NumberSeries[]
 
   @@index([vatNumber])
-}
-
-/// A branch of a company. In M3 each branch becomes its own ZATCA EGS unit.
-model Branch {
-  id       String  @id @default(cuid())
-  tenantId String
-  nameAr   String  @db.VarChar(120)
-  nameEn   String  @db.VarChar(120)
-  crNumber String? @db.VarChar(10)
-
-  city           String  @db.VarChar(80)
-  cityEn         String? @db.VarChar(80)
-  region         String? @db.VarChar(80)
-  regionEn       String? @db.VarChar(80)
-  district       String? @db.VarChar(80)
-  street         String? @db.VarChar(120)
-  streetEn       String? @db.VarChar(120)
-  buildingNumber String? @db.VarChar(4)
-  postalCode     String? @db.VarChar(5)
-
-  /// Prefix of this branch's visible invoice numbers ("RYD" -> RYD-000154), set by the company manager.
-  /// Unique within the company; null only for branches created before it existed (required to issue).
-  invoicePrefix      String? @db.VarChar(6)
-  /// First visible invoice number for this branch (lets a company continue its APEX numbering).
-  invoiceNumberStart Int     @default(1)
-  isActive           Boolean @default(true)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  users    UserBranch[]
-  egsUnits EgsUnit[]
-
-  @@unique([tenantId, invoicePrefix])
-  @@index([tenantId, isActive])
 }
 
 model Role {
@@ -174,26 +146,12 @@ model User {
 
   tenant          Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   role            Role?            @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  branches        UserBranch[]
   sessions        Session[]
   recoveryCodes   RecoveryCode[]
   loginChallenges LoginChallenge[]
 
   @@index([tenantId, status])
   @@index([roleId])
-}
-
-model UserBranch {
-  tenantId String
-  userId   String
-  branchId String
-
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
-
-  @@id([userId, branchId])
-  @@index([tenantId])
-  @@index([branchId])
 }
 
 /// Server-side session. `id` is the SHA-256 of the cookie token — the token itself is never stored.
@@ -270,14 +228,13 @@ model TaxRate {
   @@unique([tenantId, effectiveFrom])
 }
 
-/// A branch's e-invoicing unit (EGS) registered with ZATCA: its key, certificates and the ICV/PIH
-/// chain of every document it signs. One per branch and ZATCA environment (docs/ZATCA.md §3, §8).
+/// The company's e-invoicing unit (EGS) registered with ZATCA: its key, certificates and the ICV/PIH
+/// chain of every document it signs. One per company and ZATCA environment (docs/ZATCA.md §3, §8).
 /// Secrets are AES-256-GCM encrypted with this unit's own data key (`dekEnc`, itself sealed with
 /// DATA_ENCRYPTION_KEY); they never leave the API. The OTP is never stored.
 model EgsUnit {
   id          String @id @default(cuid())
   tenantId    String
-  branchId    String
   /// sandbox | simulation | production — fixed for the unit's life.
   env         String @db.VarChar(12)
   /// 1100 both, 1000 standard only, 0100 simplified only (CSR "title").
@@ -313,10 +270,8 @@ model EgsUnit {
   updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
 
-  @@unique([tenantId, branchId, env])
-  @@index([branchId])
+  @@unique([tenantId, env])
   @@index([certExpiresAt])
 }
 
@@ -398,8 +353,9 @@ model Customer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  projects Project[]
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  projects  Project[]
+  documents Document[]
 
   @@index([tenantId, createdAt])
   @@index([tenantId, nameAr])
@@ -419,6 +375,7 @@ model Project {
   tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   customer       Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
   purchaseOrders PurchaseOrder[]
+  documents      Document[]
 
   @@unique([tenantId, customerId, name])
   @@index([tenantId, createdAt])
@@ -435,10 +392,130 @@ model PurchaseOrder {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  documents Document[]
 
   @@unique([tenantId, projectId, number])
   @@index([tenantId, createdAt])
   @@index([projectId])
+}
+
+/// Invoices and credit/debit notes (docs/UI_PLAN.md §3.2–3.3). A draft can be edited or deleted;
+/// approval signs it and gives it its number, ICV and hash. From then on the document is frozen by
+/// database triggers (migration 20261203130000_documents): a correction is a new document.
+model Document {
+  id       String  @id @default(cuid())
+  tenantId String
+  /// INVOICE | CREDIT | DEBIT
+  kind     String  @db.VarChar(8)
+  /// STANDARD (B2B, cleared) | SIMPLIFIED (B2C, reported)
+  profile  String  @db.VarChar(10)
+  /// DRAFT → ISSUED (signed, waiting for ZATCA) → CLEARED | REPORTED | REJECTED
+  status   String  @default("DRAFT") @db.VarChar(10)
+  /// Visible number, given at approval: INV-000154 (credit INV-CN-000012, debit INV-DN-000003).
+  number   String? @db.VarChar(40)
+
+  customerId      String?
+  projectId       String?
+  purchaseOrderId String?
+  /// Notes: the accepted invoice they correct, the credit type and the reason (required by ZATCA).
+  originalId      String?
+  /// RETURN | DISCOUNT | PRICE | CANCEL (credit notes only)
+  noteType        String? @db.VarChar(10)
+  reason          String? @db.VarChar(500)
+
+  supplyDate    DateTime @db.Date
+  dueDate       DateTime @db.Date
+  /// CASH | CREDIT | BANK_TRANSFER | CARD | OTHER
+  paymentMethod String   @db.VarChar(16)
+  /// Rate of every line: the company's rate on the supply date (a note takes its invoice's rate).
+  vatRate       Decimal  @db.Decimal(5, 2)
+  /// Document-level discount before VAT.
+  discount      Decimal  @default(0) @db.Decimal(18, 2)
+
+  /// Totals from computeTotals (packages/zatca), never from the browser.
+  lineExtension Decimal @db.Decimal(18, 2)
+  taxExclusive  Decimal @db.Decimal(18, 2)
+  taxTotal      Decimal @db.Decimal(18, 2)
+  taxInclusive  Decimal @db.Decimal(18, 2)
+
+  // Given at approval.
+  issuedAt    DateTime?
+  /// KSA local date and time written in the XML.
+  issueDate   DateTime? @db.Date
+  issueTime   String?   @db.Char(8)
+  uuid        String?   @unique @db.Char(36)
+  egsUnitId   String?
+  icv         BigInt?
+  pih         String?   @db.VarChar(100)
+  invoiceHash String?   @db.VarChar(100)
+  qr          String?   @db.Text
+  signedXml   String?   @db.LongText
+  /// Seller, buyer, bank and logo as printed, frozen at approval.
+  snapshot    Json?
+
+  // Submission to ZATCA (outbox): an ISSUED document is sent until ZATCA gives a verdict.
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime?
+  claimedUntil  DateTime?
+  /// Last HTTP status from ZATCA (0 = not reached).
+  zatcaStatus   Int?
+  zatcaWarnings Json?
+  zatcaErrors   Json?
+  /// Clearance: the XML stamped by ZATCA — the copy given to the customer.
+  clearedXml    String?   @db.LongText
+  decidedAt     DateTime?
+
+  createdById  String?
+  approvedById String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  original      Document?      @relation("DocumentNotes", fields: [originalId], references: [id], onDelete: Restrict)
+  notes         Document[]     @relation("DocumentNotes")
+  lines         DocumentLine[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, kind, status, createdAt])
+  @@index([tenantId, customerId])
+  @@index([originalId])
+  @@index([status, nextAttemptAt])
+}
+
+model DocumentLine {
+  id          String  @id @default(cuid())
+  tenantId    String
+  documentId  String
+  position    Int
+  description String  @db.VarChar(1000)
+  quantity    Decimal @db.Decimal(18, 6)
+  /// Before VAT.
+  unitPrice   Decimal @db.Decimal(18, 6)
+  net         Decimal @db.Decimal(18, 2)
+  vat         Decimal @db.Decimal(18, 2)
+  total       Decimal @db.Decimal(18, 2)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, documentId])
+  @@index([documentId, position])
+}
+
+/// Last visible number given per document kind (locked at approval).
+model NumberSeries {
+  id       String @id @default(cuid())
+  tenantId String
+  /// INVOICE | CREDIT | DEBIT
+  kind     String @db.VarChar(8)
+  last     Int    @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, kind])
 }

@@ -18,13 +18,13 @@ export interface CsrInput {
   serialNumber: string;
   /** 15-digit VAT number (UID). */
   vatNumber: string;
-  /** OU: branch name, or the 10-digit TIN of a VAT-group member. */
+  /** OU: the unit's location (we use the company's city), or the 10-digit TIN of a VAT-group member. */
   organizationUnit: string;
   /** O: the taxpayer's name. */
   organizationName: string;
   /** title: 1100 both, 1000 standard only, 0100 simplified only. */
   invoiceType: '1100' | '1000' | '0100';
-  /** registeredAddress: the branch's address (short). */
+  /** registeredAddress: the company's address (short). */
   location: string;
   /** businessCategory: the taxpayer's industry. */
   industry: string;

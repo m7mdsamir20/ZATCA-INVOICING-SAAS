@@ -1,4 +1,4 @@
-import { Building2, GitBranch, UserPlus } from 'lucide-react';
+import { Building2, Link2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader, Sheet } from '@/components/ui';
@@ -15,7 +15,7 @@ export default async function HomePage() {
 
   const steps = [
     can('settings.manage') && { href: '/settings/company', icon: Building2, label: t('setupProfile') },
-    can('settings.manage') && { href: '/settings/branches', icon: GitBranch, label: t('setupBranches') },
+    can('settings.manage') && { href: '/settings/zatca', icon: Link2, label: t('setupZatca') },
     can('users.manage') && { href: '/settings/users', icon: UserPlus, label: t('setupUsers') },
   ].filter(Boolean) as { href: string; icon: typeof Building2; label: string }[];
 

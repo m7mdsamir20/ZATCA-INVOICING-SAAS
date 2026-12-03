@@ -25,7 +25,7 @@ describe('accounts without email', () => {
   });
 
   it('requires a password when creating a user, but never on update', () => {
-    const user = { name: 'موظف', username: 'emp.one', roleId: 'r1', branchIds: ['b1'] };
+    const user = { name: 'موظف', username: 'emp.one', roleId: 'r1' };
     expect(createUserSchema.safeParse(user).success).toBe(false);
     expect(createUserSchema.safeParse({ ...user, password: 'long-enough-1' }).success).toBe(true);
     const update = updateUserSchema.parse({ ...user, password: 'ignored-value', status: 'ACTIVE' });

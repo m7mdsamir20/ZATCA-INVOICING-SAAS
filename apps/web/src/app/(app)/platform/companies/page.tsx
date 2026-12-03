@@ -36,7 +36,6 @@ export default async function CompaniesPage() {
               <tr>
                 <Th>{t('name')}</Th>
                 <Th num>{t('vatNumber')}</Th>
-                <Th num>{t('branches')}</Th>
                 <Th num>{t('users')}</Th>
                 <Th num>{t('subscriptionEnd')}</Th>
                 <Th>{t('status')}</Th>
@@ -53,7 +52,6 @@ export default async function CompaniesPage() {
                   <Td num>
                     <span dir="ltr">{c.vatNumber}</span>
                   </Td>
-                  <Td num>{c.branchCount}</Td>
                   <Td num>{c.userCount}</Td>
                   <Td num>{formatDate(c.subscriptionEnd, locale)}</Td>
                   <Td>

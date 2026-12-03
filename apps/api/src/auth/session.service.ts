@@ -62,7 +62,6 @@ export class SessionService {
           include: {
             tenant: { select: { status: true, subscriptionEnd: true } },
             role: { include: { permissions: true } },
-            branches: { select: { branchId: true } },
           },
         },
       },
@@ -80,17 +79,10 @@ export class SessionService {
     }
 
     let permissions: Permission[] = [];
-    let branchIds: string[] = [];
     if (!user.isPlatformAdmin) {
       if (!user.tenantId || !user.tenant || !isTenantActive(user.tenant)) return null;
-      if (user.role?.key === OWNER_ROLE_KEY) {
-        permissions = [...PERMISSIONS];
-        const branches = await this.db.tenant(user.tenantId).branch.findMany({ select: { id: true } });
-        branchIds = branches.map((b) => b.id);
-      } else {
-        permissions = (user.role?.permissions ?? []).map((p) => p.permission).filter(isPermission);
-        branchIds = user.branches.map((b) => b.branchId);
-      }
+      permissions =
+        user.role?.key === OWNER_ROLE_KEY ? [...PERMISSIONS] : (user.role?.permissions ?? []).map((p) => p.permission).filter(isPermission);
     }
 
     if (now - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
@@ -111,7 +103,6 @@ export class SessionService {
       roleId: user.roleId ?? null,
       roleKey: user.role?.key ?? null,
       permissions: new Set(permissions),
-      branchIds,
       mustChangePassword: user.mustChangePassword,
       ip,
     };

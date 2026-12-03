@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  branchBody,
   call,
   createCompany,
   createPlatformAdmin,
@@ -219,13 +218,12 @@ describe('passwords (no email: set by the account creator, changed by the user)'
   it('lets a company manager set a user’s password, which signs that user out', async () => {
     const admin = await createPlatformAdmin(ctx);
     const co = await createCompany(ctx, admin.cookie);
-    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: co.managerCookie, body: branchBody('P') })).body.id;
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: co.managerCookie })).body;
     const username = `pw-${unique()}`;
     const first = testPassword();
     const created = await call(ctx, 'POST', '/api/company/users', {
       cookie: co.managerCookie,
-      body: { name: 'موظف', username, password: first, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id, branchIds: [branch] },
+      body: { name: 'موظف', username, password: first, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id },
     });
     expect(created.status).toBe(201);
     const userCookie = await login(ctx, username, first);
@@ -250,7 +248,6 @@ describe('passwords (no email: set by the account creator, changed by the user)'
   it('only a company manager may set a company manager’s password', async () => {
     const admin = await createPlatformAdmin(ctx);
     const co = await createCompany(ctx, admin.cookie);
-    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: co.managerCookie, body: branchBody('Q') })).body.id;
     const role = await call(ctx, 'POST', '/api/company/roles', {
       cookie: co.managerCookie,
       body: { nameAr: 'مسؤول مستخدمين', nameEn: 'User admin', permissions: ['users.manage'] },
@@ -260,7 +257,7 @@ describe('passwords (no email: set by the account creator, changed by the user)'
     const password = testPassword();
     await call(ctx, 'POST', '/api/company/users', {
       cookie: co.managerCookie,
-      body: { name: 'مسؤول', username, password, roleId: role.body.id, branchIds: [branch] },
+      body: { name: 'مسؤول', username, password, roleId: role.body.id },
     });
     const userAdmin = await login(ctx, username, password);
     const users = (await call(ctx, 'GET', '/api/company/users', { cookie: co.managerCookie })).body;
@@ -328,13 +325,12 @@ describe('passwords (no email: set by the account creator, changed by the user)'
 
   it('does not force a change when a company manager sets a user password', async () => {
     const co = await createCompany(ctx, adminCookie);
-    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: co.managerCookie, body: branchBody('R') })).body.id;
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: co.managerCookie })).body;
     const username = `nf-${unique()}`;
     const password = testPassword();
     await call(ctx, 'POST', '/api/company/users', {
       cookie: co.managerCookie,
-      body: { name: 'موظف', username, password, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id, branchIds: [branch] },
+      body: { name: 'موظف', username, password, roleId: roles.find((r: { key: string }) => r.key === 'viewer').id },
     });
     const me = await call(ctx, 'GET', '/api/auth/me', { cookie: await login(ctx, username, password) });
     expect(me.body.mustChangePassword).toBe(false);

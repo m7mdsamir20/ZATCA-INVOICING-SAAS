@@ -17,7 +17,6 @@ export interface CurrentUser {
   } | null;
   role: { id: string; key: string | null; nameAr: string; nameEn: string } | null;
   permissions: Permission[];
-  branches: { id: string; nameAr: string; nameEn: string }[];
 }
 
 /**

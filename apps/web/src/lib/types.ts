@@ -12,7 +12,6 @@ export interface CompanyRow {
   subscriptionStart: string | null;
   subscriptionEnd: string | null;
   createdAt: string;
-  branchCount: number;
   userCount: number;
 }
 
@@ -41,36 +40,20 @@ export interface CompanyProfile {
   postalCode: string | null;
   phase1StartDate: string | null;
   phase2StartDate: string | null;
+  /** The invoice code (INV-000154) and first number, set by the company manager. */
+  invoicePrefix: string | null;
+  invoiceNumberStart: number;
+  /** True once a document was issued: the code and first number can no longer change. */
+  numberingLocked: boolean;
   subscriptionStart: string | null;
   subscriptionEnd: string | null;
   /** null = no logo uploaded. */
   logoUpdatedAt: string | null;
 }
 
-export interface Branch {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  crNumber: string | null;
-  city: string;
-  cityEn: string | null;
-  region: string | null;
-  regionEn: string | null;
-  district: string | null;
-  street: string | null;
-  streetEn: string | null;
-  buildingNumber: string | null;
-  postalCode: string | null;
-  invoicePrefix: string | null;
-  invoiceNumberStart: number;
-  isActive: boolean;
-  /** Only in the branches list: the link with ZATCA on the current environment. */
-  zatca?: { step: ZatcaStep; certExpiresAt: string | null } | null;
-}
-
 export type ZatcaStep = 'CSID' | 'CHECKS' | 'PRODUCTION' | 'ACTIVE';
 
-/** GET /company/branches/:id/zatca — never any key, token or secret. */
+/** GET /company/zatca — never any key, token or secret. */
 export interface ZatcaStatus {
   env: 'sandbox' | 'simulation' | 'production';
   step: ZatcaStep | null;
@@ -112,14 +95,12 @@ export interface UserRow {
   lastLoginAt: string | null;
   createdAt: string;
   role: (NamedRef & { key: string | null }) | null;
-  branches: NamedRef[];
-  /** False when the user has a permission or branch you lack: you may not edit them. */
+  /** False when the user has a permission you lack: you may not edit them. */
   manageable: boolean;
 }
 
 export interface UserOptions {
   roles: (NamedRef & { key: string | null })[];
-  branches: NamedRef[];
 }
 
 /** The company's single bank account. */
@@ -200,4 +181,133 @@ export interface PurchaseOrderRow {
   number: string;
   createdAt: string;
   project: { id: string; name: string; customer: CustomerOption };
+}
+
+export type DocumentKind = 'INVOICE' | 'CREDIT' | 'DEBIT';
+export type DocumentProfile = 'STANDARD' | 'SIMPLIFIED';
+export type DocumentStatus = 'DRAFT' | 'ISSUED' | 'CLEARED' | 'REPORTED' | 'REJECTED';
+export type PaymentMethod = 'CASH' | 'CREDIT' | 'BANK_TRANSFER' | 'CARD' | 'OTHER';
+export type CreditNoteType = 'RETURN' | 'DISCOUNT' | 'PRICE' | 'CANCEL';
+
+export interface DocumentRow {
+  id: string;
+  kind: DocumentKind;
+  profile: DocumentProfile;
+  status: DocumentStatus;
+  number: string | null;
+  supplyDate: string;
+  issueDate: string | null;
+  noteType: CreditNoteType | null;
+  reason: string | null;
+  taxExclusive: string;
+  taxTotal: string;
+  taxInclusive: string;
+  withWarnings: boolean;
+  createdAt: string;
+  customer: { id: string; nameAr: string; nameEn: string } | null;
+  original: { id: string; number: string | null } | null;
+}
+
+export interface DocumentPage {
+  items: DocumentRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: { review: number; pending: number; rejected: number };
+}
+
+export interface DocumentLine {
+  id: string;
+  position: number;
+  description: string;
+  quantity: string;
+  unitPrice: string;
+  net: string;
+  vat: string;
+  total: string;
+}
+
+export interface ZatcaMessageRow {
+  code: string | null;
+  message: string;
+}
+
+export interface CreditBalance {
+  total: string;
+  credited: string;
+  debited: string;
+  available: string;
+}
+
+export interface DocumentDetail {
+  id: string;
+  kind: DocumentKind;
+  profile: DocumentProfile;
+  status: DocumentStatus;
+  number: string | null;
+  customerId: string | null;
+  projectId: string | null;
+  purchaseOrderId: string | null;
+  originalId: string | null;
+  noteType: CreditNoteType | null;
+  reason: string | null;
+  supplyDate: string;
+  dueDate: string;
+  paymentMethod: PaymentMethod;
+  vatRate: string;
+  discount: string;
+  lineExtension: string;
+  taxExclusive: string;
+  taxTotal: string;
+  taxInclusive: string;
+  issuedAt: string | null;
+  issueDate: string | null;
+  issueTime: string | null;
+  uuid: string | null;
+  icv: string | null;
+  invoiceHash: string | null;
+  qr: string | null;
+  attempts: number;
+  nextAttemptAt: string | null;
+  zatcaStatus: number | null;
+  zatcaWarnings: ZatcaMessageRow[] | null;
+  zatcaErrors: ZatcaMessageRow[] | null;
+  decidedAt: string | null;
+  createdById: string | null;
+  createdAt: string;
+  lines: DocumentLine[];
+  customer: { id: string; type: CustomerType; nameAr: string; nameEn: string; vatNumber: string | null } | null;
+  project: { id: string; name: string } | null;
+  purchaseOrder: { id: string; number: string } | null;
+  original: { id: string; number: string | null; issueDate: string | null; taxInclusive: string } | null;
+  notes: { id: string; kind: DocumentKind; number: string | null; status: DocumentStatus; noteType: CreditNoteType | null; taxInclusive: string; createdAt: string }[];
+  createdBy: string | null;
+  approvedBy: string | null;
+  events: { action: string; at: string; by: string | null }[];
+  balance: CreditBalance | null;
+}
+
+export interface DocumentTotals {
+  vatRate: string;
+  discount: string;
+  lineExtension: string;
+  taxExclusive: string;
+  taxTotal: string;
+  taxInclusive: string;
+  lines: { net: string; vat: string; total: string }[];
+}
+
+/** GET /documents/options/issuer: whether the company can issue, and which invoice types. */
+export interface IssuerOption {
+  invoicePrefix: string | null;
+  linked: boolean;
+  invoiceType: string | null;
+}
+
+export interface InvoiceOption {
+  id: string;
+  number: string | null;
+  taxInclusive: string;
+  issueDate: string | null;
+  customer: { nameAr: string; nameEn: string } | null;
 }

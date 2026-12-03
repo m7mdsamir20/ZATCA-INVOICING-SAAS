@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { riyadhToday } from '../company/tax-rates.controller.js';
 import {
-  branchBody,
   call,
   createCompany,
   createPlatformAdmin,
@@ -160,7 +159,6 @@ describe('VAT rates', () => {
 
 describe('permissions', () => {
   it('needs settings.manage for both screens', async () => {
-    const branch = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: branchBody('F') })).body.id;
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body;
     const username = `view-${unique()}`;
     const password = testPassword();
@@ -171,7 +169,6 @@ describe('permissions', () => {
         username,
         password,
         roleId: roles.find((r: { key: string }) => r.key === 'viewer').id,
-        branchIds: [branch],
       },
     });
     const viewer = await login(ctx, username, password);

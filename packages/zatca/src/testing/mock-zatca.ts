@@ -10,6 +10,13 @@ export interface MockZatcaOptions {
   otp?: string;
 }
 
+/** A document the mock received on clearance or reporting. */
+export interface MockDocument {
+  uuid: string;
+  path: string;
+  xml: string;
+}
+
 interface Issued {
   token: string;
   secret: string;
@@ -30,7 +37,8 @@ export interface MockCall {
 /**
  * A local stand-in for ZATCA's onboarding API, for tests: issues test certificates for the CSR's
  * own public key, checks the OTP, Basic auth, Accept-Version, the invoice hash and the ECDSA
- * signature of compliance documents, and refuses the production CSID before the checks.
+ * signature of compliance documents, and refuses the production CSID before the checks. Clearance
+ * and reporting check the same, refuse the wrong profile, and answer a repeated UUID as ZATCA does.
  * `failNext` makes the next call to a path answer with the given status and error.
  */
 export class MockZatca {
@@ -40,6 +48,10 @@ export class MockZatca {
   private readonly issued = new Map<string, Issued>();
   private readonly failures = new Map<string, { status: number; code: string; message: string }>();
   private serial = 1000n;
+  /** Accepted clearance/reporting documents by UUID (a second send is "already submitted"). */
+  readonly documents = new Map<string, MockDocument>();
+  /** When true, clearance answers 303 (ZATCA switched clearance off): report instead. */
+  clearanceOff = false;
   url = '';
 
   constructor(private readonly options: MockZatcaOptions = {}) {}
@@ -125,19 +137,7 @@ export class MockZatca {
     if (req.method === 'POST' && path === '/compliance/invoices') {
       const entry = this.auth(req, 'compliance');
       if (!entry) return { status: 401, body: { status: 401, error: 'Unauthorized', message: '' } };
-      const xml = Buffer.from(String(body.invoice ?? ''), 'base64').toString('utf8');
-      const errorMessages: { code: string; message: string }[] = [];
-      try {
-        if (invoiceHash(xml) !== body.invoiceHash) errorMessages.push({ code: 'invalid-invoice-hash', message: 'The invoice hash API body does not match the (calculated) Hash of the XML' });
-        const value = /<ds:SignatureValue>([^<]+)</.exec(xml)?.[1] ?? '';
-        if (!verify('sha256', Buffer.from(String(body.invoiceHash), 'base64'), entry.publicKey, Buffer.from(value, 'base64'))) {
-          errorMessages.push({ code: 'signature', message: 'Invalid signature' });
-        }
-        const uuid = parseXml(xml).documentElement?.getElementsByTagName('cbc:UUID')[0]?.textContent;
-        if (uuid !== body.uuid) errorMessages.push({ code: 'uuid', message: 'UUID does not match' });
-      } catch {
-        errorMessages.push({ code: 'XSD', message: 'Invalid XML' });
-      }
+      const { errorMessages } = checkDocument(body, entry);
       if (errorMessages.length > 0) {
         return { status: 400, body: { validationResults: { infoMessages: [], warningMessages: [], errorMessages, status: 'ERROR' } } };
       }
@@ -154,6 +154,50 @@ export class MockZatca {
       return { status: 200, body: { requestID: Number(prod.requestId), dispositionMessage: 'ISSUED', binarySecurityToken: prod.token, secret: prod.secret } };
     }
 
+    if (req.method === 'POST' && (path === '/invoices/clearance/single' || path === '/invoices/reporting/single')) {
+      const entry = this.auth(req, 'production');
+      if (!entry) return { status: 401, body: { status: 401, error: 'Unauthorized', message: '' } };
+      const clearance = path.endsWith('clearance/single');
+      if (clearance && this.clearanceOff) return { status: 303, body: { message: 'Clearance is deactivated. Please use the /invoices/reporting/single endpoint instead.' } };
+      const { xml, uuid, simplified, errorMessages } = checkDocument(body, entry);
+      if (errorMessages.length === 0 && clearance && simplified) errorMessages.push({ code: 'invoice-type', message: 'Simplified documents are reported, not cleared' });
+      if (errorMessages.length === 0 && !clearance && !simplified && !this.clearanceOff) errorMessages.push({ code: 'invoice-type', message: 'Standard documents must be cleared' });
+      if (errorMessages.length > 0) {
+        return { status: 400, body: { validationResults: { infoMessages: [], warningMessages: [], errorMessages, status: 'ERROR' }, ...(clearance ? { clearanceStatus: 'NOT_CLEARED' } : { reportingStatus: 'NOT_REPORTED' }) } };
+      }
+      const again = this.documents.has(uuid);
+      this.documents.set(uuid, { uuid, path, xml });
+      const results = { infoMessages: [], warningMessages: [], errorMessages: [], status: 'PASS' };
+      if (clearance) {
+        // ZATCA returns the document with its own stamp; the mock marks it with a comment.
+        const cleared = xml.replace('<Invoice', '<!-- cleared by MockZatca --><Invoice');
+        return { status: again ? 208 : 200, body: { validationResults: results, clearanceStatus: 'CLEARED', clearedInvoice: Buffer.from(cleared, 'utf8').toString('base64') } };
+      }
+      return { status: again ? 409 : 200, body: { validationResults: results, reportingStatus: 'REPORTED' } };
+    }
+
     return { status: 404, body: { message: 'Not found' } };
   }
+}
+
+/** Checks the hash, the ECDSA signature and the UUID of a signed document sent to the API. */
+function checkDocument(body: Record<string, unknown>, entry: Issued) {
+  const xml = Buffer.from(String(body.invoice ?? ''), 'base64').toString('utf8');
+  const errorMessages: { code: string; message: string }[] = [];
+  let uuid = '';
+  let simplified = false;
+  try {
+    if (invoiceHash(xml) !== body.invoiceHash) errorMessages.push({ code: 'invalid-invoice-hash', message: 'The invoice hash API body does not match the (calculated) Hash of the XML' });
+    const value = /<ds:SignatureValue>([^<]+)</.exec(xml)?.[1] ?? '';
+    if (!verify('sha256', Buffer.from(String(body.invoiceHash), 'base64'), entry.publicKey, Buffer.from(value, 'base64'))) {
+      errorMessages.push({ code: 'signature', message: 'Invalid signature' });
+    }
+    const root = parseXml(xml).documentElement;
+    uuid = root?.getElementsByTagName('cbc:UUID')[0]?.textContent ?? '';
+    if (uuid !== body.uuid) errorMessages.push({ code: 'uuid', message: 'UUID does not match' });
+    simplified = root?.getElementsByTagName('cbc:InvoiceTypeCode')[0]?.getAttribute('name')?.startsWith('02') ?? false;
+  } catch {
+    errorMessages.push({ code: 'XSD', message: 'Invalid XML' });
+  }
+  return { xml, uuid, simplified, errorMessages };
 }

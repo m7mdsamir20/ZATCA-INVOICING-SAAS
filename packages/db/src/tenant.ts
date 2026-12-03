@@ -5,11 +5,9 @@ import type { PrismaClient } from './generated/prisma/client.js';
  * missing is rejected by the scoped client, so forgetting fails loudly instead of leaking data.
  */
 export const TENANT_MODELS = new Set<string>([
-  'Branch',
   'Role',
   'RolePermission',
   'User',
-  'UserBranch',
   'TaxRate',
   'BankAccount',
   'CompanyLogo',
@@ -17,6 +15,9 @@ export const TENANT_MODELS = new Set<string>([
   'Customer',
   'Project',
   'PurchaseOrder',
+  'Document',
+  'DocumentLine',
+  'NumberSeries',
   'AuditLog',
 ]);
 

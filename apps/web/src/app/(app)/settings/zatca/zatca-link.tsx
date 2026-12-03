@@ -33,10 +33,10 @@ const stepTone: Record<StepState, string> = {
 };
 
 /**
- * "ربط مع هيئة الزكاة" (docs/UI_PLAN.md): invoice type + OTP → one button → the three steps tick
+ * "الربط مع هيئة الزكاة" (docs/UI_PLAN.md): invoice type + OTP → one button → the three steps tick
  * themselves. The API runs the steps in the background; this polls until the run ends.
  */
-export function ZatcaLink({ branchId, initial }: { branchId: string; initial: ZatcaStatus }) {
+export function ZatcaLink({ initial }: { initial: ZatcaStatus }) {
   const t = useTranslations('zatca');
   const locale = useLocale();
   const router = useRouter();
@@ -46,7 +46,7 @@ export function ZatcaLink({ branchId, initial }: { branchId: string; initial: Za
     if (!status.running) return;
     const timer = setTimeout(async () => {
       try {
-        const next = await api<ZatcaStatus>('GET', `/company/branches/${branchId}/zatca`);
+        const next = await api<ZatcaStatus>('GET', '/company/zatca');
         setStatus(next);
         if (!next.running) router.refresh();
       } catch {
@@ -55,11 +55,11 @@ export function ZatcaLink({ branchId, initial }: { branchId: string; initial: Za
       }
     }, POLL_MS);
     return () => clearTimeout(timer);
-  }, [status, branchId, router]);
+  }, [status, router]);
 
   async function start(data: FormData) {
     const otp = String(data.get('otp') ?? '');
-    const next = await api<ZatcaStatus>('POST', `/company/branches/${branchId}/zatca/onboard`, {
+    const next = await api<ZatcaStatus>('POST', '/company/zatca/onboard', {
       invoiceType: String(data.get('invoiceType') ?? ''),
       ...(otp ? { otp } : {}),
     });
@@ -71,7 +71,7 @@ export function ZatcaLink({ branchId, initial }: { branchId: string; initial: Za
   const started = status.step !== null;
 
   return (
-    <Sheet className="mt-5">
+    <Sheet>
       <div className="flex flex-wrap items-center gap-3 border-b border-rule px-5 py-3">
         <h2 className="text-base font-semibold">{t('title')}</h2>
         {linked ? <Stamp tone="ok">{t('linked')}</Stamp> : started && !status.running && <Stamp tone="pending">{t('incomplete')}</Stamp>}

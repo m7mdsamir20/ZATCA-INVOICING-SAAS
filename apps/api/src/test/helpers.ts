@@ -184,14 +184,40 @@ export async function createCompany(ctx: TestContext, adminCookie: string): Prom
   };
 }
 
-/** A random invoice prefix: branches of one company need different ones. */
+/** A random invoice code (prefix), so tests never depend on each other's numbers. */
 export const randomPrefix = () => `T${randomBytes(4).toString('hex').slice(0, 5).toUpperCase()}`;
 
-export const branchBody = (name: string) => ({
-  invoicePrefix: randomPrefix(),
-  nameAr: `فرع ${name}`,
-  nameEn: `Branch ${name}`,
+/** A full national address, as ZATCA requires for the seller. */
+export const companyAddress = {
   city: 'الرياض',
+  district: 'حي الاختبار',
+  street: 'شارع الاختبار',
   buildingNumber: '1234',
   postalCode: '12345',
-});
+};
+
+/**
+ * Completes a new company like its manager would: the national address (unless `address: false`, or
+ * a partial one) and the invoice code (unless `prefix: null`).
+ */
+export async function completeCompany(
+  ctx: TestContext,
+  co: TestCompany,
+  options: { address?: Record<string, string> | false; prefix?: string | null } = {},
+): Promise<void> {
+  const profile = (await call(ctx, 'GET', '/api/company/profile', { cookie: co.managerCookie })).body;
+  if (options.address !== false) {
+    const res = await call(ctx, 'PUT', '/api/company/profile', {
+      cookie: co.managerCookie,
+      body: { nameAr: profile.nameAr, nameEn: profile.nameEn, crNumber: profile.crNumber, ...(options.address ?? companyAddress) },
+    });
+    if (res.status !== 204) throw new Error(`company profile failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  if (options.prefix !== null) {
+    const res = await call(ctx, 'PUT', '/api/company/profile/numbering', {
+      cookie: co.managerCookie,
+      body: { invoicePrefix: options.prefix ?? randomPrefix() },
+    });
+    if (res.status !== 204) throw new Error(`invoice numbering failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+}

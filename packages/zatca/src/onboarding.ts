@@ -15,7 +15,7 @@ export function complianceDocumentKinds(invoiceType: InvoiceTypeFlags): [Profile
 }
 
 /**
- * Test documents for the compliance step, from the branch's real seller data. The buyer of the
+ * Test documents for the compliance step, from the company's real seller data. The buyer of the
  * standard ones is ZATCA's public test buyer (VAT 399999999800003); nothing here is a real sale.
  */
 export function complianceInputs(invoiceType: InvoiceTypeFlags, seller: Seller, now = new Date()): Omit<InvoiceInput, 'icv' | 'pih'>[] {

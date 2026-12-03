@@ -141,22 +141,19 @@ export const companyProfileSchema = nationalAddressSchema.extend({
 });
 export type CompanyProfileInput = z.infer<typeof companyProfileSchema>;
 
-// ---------------------------------------------------------------- branches
-
-export const branchSchema = nationalAddressSchema.extend({
-  nameAr: text(120).min(2),
-  nameEn: text(120).min(2),
-  crNumber: crNumberSchema.optional().or(z.literal('').transform(() => undefined)),
-  /** Visible invoice number prefix of the branch: 2–6 Latin letters or digits, stored upper-case. */
+/**
+ * Visible invoice numbers (INV-000154), set by the company manager: a prefix of 2–6 Latin letters or
+ * digits (stored upper-case) and the first number. Required to issue; fixed after the first document.
+ */
+export const invoiceNumberingSchema = z.object({
   invoicePrefix: z
     .string()
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,6}$/, 'invoicePrefix.invalid'),
   invoiceNumberStart: z.coerce.number().int().min(1).max(999_999_999).default(1),
-  isActive: z.boolean().default(true),
 });
-export type BranchInput = z.infer<typeof branchSchema>;
+export type InvoiceNumberingInput = z.infer<typeof invoiceNumberingSchema>;
 
 // ---------------------------------------------------------------- bank accounts
 
@@ -223,7 +220,6 @@ export const createUserSchema = z.object({
   email: optionalEmail,
   phone: phoneSchema.optional().or(z.literal('').transform(() => undefined)),
   roleId: z.string().min(1).max(40),
-  branchIds: z.array(z.string().min(1).max(40)).max(200),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -245,7 +241,7 @@ export const zatcaInvoiceTypes = ['1100', '1000', '0100'] as const;
 export type ZatcaInvoiceType = (typeof zatcaInvoiceTypes)[number];
 
 /**
- * Starts or resumes the link of a branch with ZATCA. The OTP (6 digits, from the Fatoora portal,
+ * Starts or resumes the company's link with ZATCA. The OTP (6 digits, from the Fatoora portal,
  * valid one hour, single use) is needed only for the first step and is never stored.
  */
 export const zatcaOnboardSchema = z.object({
@@ -322,3 +318,101 @@ export const purchaseOrderListSchema = listQuerySchema.extend({
   projectId: z.string().trim().max(40).optional().catch(undefined).transform((v) => (v ? v : undefined)),
   customerId: z.string().trim().max(40).optional().catch(undefined).transform((v) => (v ? v : undefined)),
 });
+
+// ---------------------------------------------------------------- invoices and notes (M5)
+
+export const documentKinds = ['INVOICE', 'CREDIT', 'DEBIT'] as const;
+export type DocumentKind = (typeof documentKinds)[number];
+export const documentProfiles = ['STANDARD', 'SIMPLIFIED'] as const;
+export type DocumentProfile = (typeof documentProfiles)[number];
+/** DRAFT = "under review"; ISSUED = approved and signed, waiting for ZATCA's answer. */
+export const documentStatuses = ['DRAFT', 'ISSUED', 'CLEARED', 'REPORTED', 'REJECTED'] as const;
+export type DocumentStatus = (typeof documentStatuses)[number];
+export const paymentMethods = ['CASH', 'CREDIT', 'BANK_TRANSFER', 'CARD', 'OTHER'] as const;
+export type PaymentMethod = (typeof paymentMethods)[number];
+/** Credit note types (docs/UI_PLAN.md §3.3, "method 2"). */
+export const creditNoteTypes = ['RETURN', 'DISCOUNT', 'PRICE', 'CANCEL'] as const;
+export type CreditNoteType = (typeof creditNoteTypes)[number];
+
+const optionalId = z
+  .string()
+  .trim()
+  .max(40)
+  .optional()
+  .transform((v) => (v ? v : undefined));
+const isoDate = (key: string) => z.iso.date(key);
+/** A non-negative decimal sent as text (never a float): up to 12 integer digits and `scale` decimals. */
+const decimalText = (scale: number, key: string) =>
+  z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .pipe(z.string().regex(new RegExp(String.raw`^\d{1,12}(\.\d{1,${scale}})?$`), key));
+
+export const documentLineSchema = z.object({
+  description: text(1000).min(1, 'line.description'),
+  quantity: decimalText(6, 'line.quantity').refine((v) => Number(v) > 0, 'line.quantity'),
+  unitPrice: decimalText(6, 'line.unitPrice'),
+});
+export type DocumentLineInput = z.infer<typeof documentLineSchema>;
+
+const lines = z.array(documentLineSchema).min(1, 'lines.required').max(500);
+
+/** An invoice draft. The VAT rate comes from the company's rates (supply date), never from here. */
+export const invoiceSchema = z
+  .object({
+    profile: z.enum(documentProfiles),
+    customerId: optionalId,
+    projectId: optionalId,
+    purchaseOrderId: optionalId,
+    supplyDate: isoDate('date.invalid'),
+    dueDate: isoDate('date.invalid'),
+    paymentMethod: z.enum(paymentMethods),
+    discount: decimalText(2, 'discount.invalid').default('0'),
+    lines,
+  })
+  .superRefine((v, ctx) => {
+    if (v.profile === 'STANDARD' && !v.customerId) ctx.addIssue({ code: 'custom', path: ['customerId'], message: 'customer.required' });
+    if ((v.projectId || v.purchaseOrderId) && !v.customerId) ctx.addIssue({ code: 'custom', path: ['customerId'], message: 'customer.required' });
+    if (v.purchaseOrderId && !v.projectId) ctx.addIssue({ code: 'custom', path: ['projectId'], message: 'project.required' });
+    if (v.dueDate < v.supplyDate) ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'dueDate.beforeSupply' });
+  });
+export type InvoiceInput = z.infer<typeof invoiceSchema>;
+
+/** A credit or debit note draft on an accepted invoice. Dates and payment come from the invoice. */
+export const noteSchema = z
+  .object({
+    kind: z.enum(['CREDIT', 'DEBIT']),
+    originalId: z.string().trim().min(1, 'original.required').max(40),
+    noteType: z.enum(creditNoteTypes).optional(),
+    reason: text(500).min(3, 'reason.required'),
+    lines,
+  })
+  .superRefine((v, ctx) => {
+    if (v.kind === 'CREDIT' && !v.noteType) ctx.addIssue({ code: 'custom', path: ['noteType'], message: 'noteType.required' });
+  });
+export type NoteInput = z.infer<typeof noteSchema>;
+
+const listFilter = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).optional().catch(undefined);
+
+export const documentListSchema = listQuerySchema.extend({
+  status: listFilter(documentStatuses),
+  /** "pending": simplified documents not reported yet. */
+  tab: listFilter(['review', 'accepted', 'rejected', 'pending'] as const),
+  profile: listFilter(documentProfiles),
+  kind: listFilter(['CREDIT', 'DEBIT'] as const),
+  noteType: listFilter(creditNoteTypes),
+  customerId: optionalId.catch(undefined),
+  from: z.iso.date().optional().catch(undefined),
+  to: z.iso.date().optional().catch(undefined),
+});
+export type DocumentListQuery = z.infer<typeof documentListSchema>;
+
+/** Live totals for a form being filled in (the browser never computes money itself). */
+export const documentPreviewSchema = z.object({
+  supplyDate: z.iso.date().optional(),
+  /** Notes: the rate comes from the original invoice. */
+  originalId: optionalId,
+  discount: decimalText(2, 'discount.invalid').default('0'),
+  lines: z.array(documentLineSchema).max(500),
+});
+export type DocumentPreviewInput = z.infer<typeof documentPreviewSchema>;

@@ -19,6 +19,7 @@ import { DatabaseService } from '../common/database.service.js';
 import { badRequest, conflict, notFound } from '../common/errors.js';
 import { SecretBox } from '../common/secret-box.js';
 import { CONFIG, type AppConfig } from '../config.js';
+import { sellerOf } from './parties.js';
 import { UnitVault } from './unit-vault.js';
 
 /** Onboarding steps, in order. A failure keeps the unit at the step that failed. */
@@ -52,7 +53,6 @@ export interface LastError {
   document?: string;
 }
 
-type Branch = NonNullable<Awaited<ReturnType<ReturnType<DatabaseService['tenant']>['branch']['findFirst']>>>;
 type Company = NonNullable<Awaited<ReturnType<ReturnType<DatabaseService['tenant']>['tenant']['findFirst']>>>;
 type Unit = NonNullable<Awaited<ReturnType<ReturnType<DatabaseService['tenant']>['egsUnit']['findFirst']>>>;
 
@@ -62,7 +62,7 @@ const isRunning = (unit: { runningSince: Date | null }) =>
 const short = (messages: ZatcaMessage[]) => messages.slice(0, 20).map((m) => ({ code: m.code ?? null, message: m.message.slice(0, 500) }));
 
 /**
- * Links a branch with ZATCA as an EGS unit (docs/ZATCA.md §3): key pair + CSR → compliance CSID
+ * Links the company with ZATCA as an EGS unit (docs/ZATCA.md §3): key pair + CSR → compliance CSID
  * (OTP) → compliance documents → production CSID. The run continues in the background after the
  * request returns; the page polls the status. Each step is saved as it succeeds, so a failed run
  * resumes from the step that failed — only the first step needs an OTP, which is never stored.
@@ -87,25 +87,19 @@ export class OnboardingService {
     });
   }
 
-  async status(auth: TenantAuth, branchId: string): Promise<ZatcaStatus> {
-    const db = this.db.tenant(auth.tenantId);
-    const branch = await db.branch.findFirst({ where: { id: branchId }, select: { id: true } });
-    if (!branch) throw notFound();
-    const unit = await db.egsUnit.findFirst({ where: { branchId, env: this.config.ZATCA_ENV } });
+  async status(auth: TenantAuth): Promise<ZatcaStatus> {
+    const unit = await this.db.tenant(auth.tenantId).egsUnit.findFirst({ where: { env: this.config.ZATCA_ENV } });
     return toStatus(this.config.ZATCA_ENV, unit);
   }
 
-  async start(auth: TenantAuth, branchId: string, input: ZatcaOnboardInput): Promise<ZatcaStatus> {
+  async start(auth: TenantAuth, input: ZatcaOnboardInput): Promise<ZatcaStatus> {
     const db = this.db.tenant(auth.tenantId);
     const env = this.config.ZATCA_ENV;
-    const branch = await db.branch.findFirst({ where: { id: branchId } });
-    if (!branch) throw notFound();
     const company = await db.tenant.findFirst({ where: { id: auth.tenantId } });
     if (!company) throw notFound();
-    if (!branch.isActive) throw badRequest('zatca.branchInactive');
-    const seller = sellerOf(company, branch); // 400 when the address is incomplete
+    const seller = sellerOf(company); // 400 when the address is incomplete
 
-    let unit = await db.egsUnit.findFirst({ where: { branchId, env } });
+    let unit = await db.egsUnit.findFirst({ where: { env } });
     if (unit?.step === 'ACTIVE') throw conflict('zatca.alreadyLinked');
     if (unit && isRunning(unit)) throw conflict('zatca.busy');
 
@@ -113,12 +107,12 @@ export class OnboardingService {
     if (needsCsid && !input.otp) throw badRequest('validation', { otp: 'otp.required' });
 
     if (!unit) {
-      unit = await this.createUnit(auth, branch, company, input.invoiceType);
+      unit = await this.createUnit(auth, company, input.invoiceType);
     } else if (unit.step === 'CSID') {
-      // Nothing was issued yet: rebuild the CSR from the current company/branch data and type.
+      // Nothing was issued yet: rebuild the CSR from the current company data and type.
       const vault = UnitVault.open(this.box, UnitVault.context(unit), unit.dekEnc);
       const privateKey = createPrivateKey(vault.open('privateKey', unit.privateKeyEnc));
-      const csr = createCsr(csrInput(env, unit.unitUuid, company, branch, input.invoiceType), privateKey);
+      const csr = createCsr(csrInput(env, unit.unitUuid, company, input.invoiceType), privateKey);
       await db.egsUnit.updateMany({ where: { id: unit.id }, data: { invoiceType: input.invoiceType, csrPem: csr.pem } });
       unit = { ...unit, invoiceType: input.invoiceType, csrPem: csr.pem };
     }
@@ -136,7 +130,7 @@ export class OnboardingService {
       action: 'zatca.onboarding.started',
       entityType: 'EgsUnit',
       entityId: unit.id,
-      meta: { env, step: unit.step, invoiceType: unit.invoiceType, branchId },
+      meta: { env, step: unit.step, invoiceType: unit.invoiceType },
       ip: auth.ip,
     });
 
@@ -145,17 +139,16 @@ export class OnboardingService {
     return toStatus(env, { ...unit, runningSince: new Date(), lastError: null });
   }
 
-  private async createUnit(auth: TenantAuth, branch: Branch, company: Company, invoiceType: ZatcaInvoiceType): Promise<Unit> {
+  private async createUnit(auth: TenantAuth, company: Company, invoiceType: ZatcaInvoiceType): Promise<Unit> {
     const env = this.config.ZATCA_ENV;
     const unitUuid = randomUUID();
     const keys = generateEgsKeyPair();
-    const csr = createCsr(csrInput(env, unitUuid, company, branch, invoiceType), keys.privateKey);
-    const vault = UnitVault.create(this.box, UnitVault.context({ tenantId: auth.tenantId, branchId: branch.id, env }));
+    const csr = createCsr(csrInput(env, unitUuid, company, invoiceType), keys.privateKey);
+    const vault = UnitVault.create(this.box, UnitVault.context({ tenantId: auth.tenantId, env }));
     try {
       return await this.db.tenant(auth.tenantId).egsUnit.create({
         data: {
           tenantId: auth.tenantId,
-          branchId: branch.id,
           env,
           invoiceType,
           unitUuid,
@@ -283,42 +276,17 @@ function toStatus(env: string, unit: Pick<Unit, 'step' | 'invoiceType' | 'runnin
   };
 }
 
-/**
- * The seller as ZATCA sees it: the company's registration name and VAT number with the branch's
- * national address. ZATCA requires street, building number, district, city and postal code.
- */
-function sellerOf(company: Company, branch: Branch): Seller {
-  const missing: Record<string, string> = {};
-  for (const field of ['street', 'buildingNumber', 'district', 'city', 'postalCode'] as const) {
-    if (!branch[field]) missing[field] = 'required';
-  }
-  if (Object.keys(missing).length > 0) throw badRequest('zatca.addressIncomplete', missing);
-  const crNumber = branch.crNumber ?? company.crNumber;
-  return {
-    name: company.nameAr,
-    vatNumber: company.vatNumber,
-    ...(crNumber ? { otherId: { scheme: 'CRN' as const, value: crNumber } } : {}),
-    address: {
-      street: branch.street!,
-      buildingNumber: branch.buildingNumber!,
-      district: branch.district!,
-      city: branch.city,
-      postalCode: branch.postalCode!,
-      country: 'SA',
-    },
-  };
-}
-
-function csrInput(env: AppConfig['ZATCA_ENV'], unitUuid: string, company: Company, branch: Branch, invoiceType: ZatcaInvoiceType) {
+function csrInput(env: AppConfig['ZATCA_ENV'], unitUuid: string, company: Company, invoiceType: ZatcaInvoiceType) {
   return {
     env,
     commonName: `EGS-${unitUuid.slice(0, 8)}`,
     serialNumber: `${SOLUTION}|3-${unitUuid}`,
     vatNumber: company.vatNumber,
-    organizationUnit: branch.nameAr,
+    // OU: the unit's location; one unit per company, so the company's city.
+    organizationUnit: company.city ?? company.nameAr.slice(0, 64),
     organizationName: company.nameAr,
     invoiceType,
-    location: [branch.buildingNumber, branch.street, branch.city].filter(Boolean).join(' '),
+    location: [company.buildingNumber, company.street, company.city].filter(Boolean).join(' '),
     industry: 'Trade',
   };
 }

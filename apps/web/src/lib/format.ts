@@ -24,3 +24,26 @@ export const isoDate = (value: string | null | undefined) => (value ? value.slic
 /** Picks the Arabic or English variant of a bilingual record. */
 export const localName = (row: { nameAr: string; nameEn: string }, locale: string) =>
   locale === 'ar' ? row.nameAr : row.nameEn;
+
+/**
+ * An amount from the API (a decimal string, never a float) with thousands separators and two
+ * decimals, in Latin digits as on the printed invoice. Text only: no arithmetic happens here.
+ */
+export function formatMoney(value: string | null | undefined, digits = 2): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const negative = value.startsWith('-');
+  const [int = '0', frac = ''] = (negative ? value.slice(1) : value).split('.');
+  const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fraction = digits > 0 ? `.${frac.padEnd(digits, '0').slice(0, digits)}` : '';
+  return `${negative ? '-' : ''}${grouped}${fraction}`;
+}
+
+/** A quantity or unit price as entered (up to 6 decimals), without trailing zeros. */
+export function formatQuantity(value: string): string {
+  const [int = '0', frac = ''] = value.split('.');
+  const trimmed = frac.replace(/0+$/, '');
+  return trimmed ? `${int}.${trimmed}` : int;
+}
+
+/** Today's date in Saudi Arabia (YYYY-MM-DD). */
+export const riyadhToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(now);

@@ -15,9 +15,9 @@ export class UnitVault {
     readonly dekEnc: string,
   ) {}
 
-  /** Binds the DEK to the unit's identity (tenant, branch, environment). */
-  static context(unit: { tenantId: string; branchId: string; env: string }): string {
-    return `egs:${unit.tenantId}:${unit.branchId}:${unit.env}`;
+  /** Binds the DEK to the unit's identity (company, environment). */
+  static context(unit: { tenantId: string; env: string }): string {
+    return `egs:${unit.tenantId}:${unit.env}`;
   }
 
   static create(box: SecretBox, context: string): UnitVault {

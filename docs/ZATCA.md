@@ -65,11 +65,11 @@
 شكل الرسائل: `validationResults.{infoMessages, warningMessages, errorMessages}[] = {type, code, category,
 message, status}` — نحفظ `code` و `message` كما هم ونعرضهم في تفاصيل الفاتورة.
 
-## 3. الـ Onboarding لكل فرع (EGS)
+## 3. الـ Onboarding (وحدة EGS واحدة للشركة — مفيش فروع، قرار المستخدم 2026-12-03)
 
 1. توليد مفتاح **ECDSA secp256k1** (التوقيع `ecdsa-with-SHA256`)، وتشفيره AES-256-GCM وحفظه.
 2. CSR (PKCS#10) — نفس اللي بيطلعه `fatoora -csr`:
-   - Subject: `C=SA, OU=<اسم الفرع، أو TIN 10 أرقام في المجموعة الضريبية>, O=<اسم المنشأة>, CN=<اسم مميز للوحدة>`.
+   - Subject: `C=SA, OU=<موقع الوحدة: مدينة الشركة، أو TIN 10 أرقام في المجموعة الضريبية>, O=<اسم المنشأة>, CN=<اسم مميز للوحدة>`.
    - SAN (DirName): `SN=1-<الحل>|2-<النسخة>|3-<UUID الوحدة>`، `UID=<الرقم الضريبي 15 رقم>`،
      `title=<نوع الفواتير>`، `registeredAddress=<العنوان>`، `businessCategory=<النشاط>`.
    - `title`: `1100` (ضريبية + مبسطة)، `1000` ضريبية بس، `0100` مبسطة بس.

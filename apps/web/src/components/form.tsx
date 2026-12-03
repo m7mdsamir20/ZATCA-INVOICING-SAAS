@@ -80,6 +80,11 @@ export function Form({
   );
 }
 
+/** The API's error key for one field (e.g. `lines.0.quantity`), for inputs built outside these helpers. */
+export function useFieldError(name: string): string | undefined {
+  return useContext(FieldErrors)[name];
+}
+
 function useField(name: string) {
   const id = useId();
   const error = useContext(FieldErrors)[name];

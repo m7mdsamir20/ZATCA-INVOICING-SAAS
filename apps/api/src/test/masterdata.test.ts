@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { branchBody, call, createCompany, createPlatformAdmin, createTestContext, login, testPassword, unique, type TestCompany, type TestContext } from './helpers.js';
+import { call, createCompany, createPlatformAdmin, createTestContext, login, testPassword, unique, type TestCompany, type TestContext } from './helpers.js';
 
 let ctx: TestContext;
 let a: TestCompany;
@@ -179,13 +179,12 @@ describe('isolation between companies', () => {
 describe('permissions', () => {
   it('needs masterdata.manage (the viewer and collector roles do not have it)', async () => {
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body as { id: string; key: string }[];
-    const branchId = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: branchBody('M') })).body.id;
     for (const key of ['viewer', 'collector']) {
       const username = `${key}-${unique()}`;
       const password = testPassword();
       const created = await call(ctx, 'POST', '/api/company/users', {
         cookie: a.managerCookie,
-        body: { name: key, username, password, roleId: roles.find((r) => r.key === key)!.id, branchIds: [branchId] },
+        body: { name: key, username, password, roleId: roles.find((r) => r.key === key)!.id },
       });
       expect(created.status).toBe(201);
       const cookie = await login(ctx, username, password);
@@ -198,12 +197,11 @@ describe('permissions', () => {
 
   it('the data-entry role can manage them', async () => {
     const roles = (await call(ctx, 'GET', '/api/company/roles', { cookie: a.managerCookie })).body as { id: string; key: string }[];
-    const branchId = (await call(ctx, 'POST', '/api/company/branches', { cookie: a.managerCookie, body: branchBody('M') })).body.id;
     const username = `entry-${unique()}`;
     const password = testPassword();
     await call(ctx, 'POST', '/api/company/users', {
       cookie: a.managerCookie,
-      body: { name: 'entry', username, password, roleId: roles.find((r) => r.key === 'data_entry')!.id, branchIds: [branchId] },
+      body: { name: 'entry', username, password, roleId: roles.find((r) => r.key === 'data_entry')!.id },
     });
     const cookie = await login(ctx, username, password);
     expect((await call(ctx, 'POST', '/api/customers', { cookie, body: person() })).status).toBe(201);
