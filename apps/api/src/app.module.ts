@@ -31,6 +31,12 @@ import { PrintService } from './documents/print/print.service.js';
 import { SubmissionService } from './documents/submission.service.js';
 import { OnboardingService } from './zatca/onboarding.service.js';
 import { ZatcaController } from './zatca/zatca.controller.js';
+import { CustomerStatementController, ReceiptsController } from './receipts/receipts.controller.js';
+import { HomeController } from './reports/home.controller.js';
+import { PlatformTicketsController, SupportController } from './support/support.controller.js';
+import { SupportService } from './support/support.service.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReceiptsService } from './receipts/receipts.service.js';
 
 @Controller('health')
 class HealthController {
@@ -63,6 +69,12 @@ export class AppModule {
         InvoicesController,
         NotesController,
         DocumentsController,
+        ReceiptsController,
+        CustomerStatementController,
+        ReportsController,
+        HomeController,
+        SupportController,
+        PlatformTicketsController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -80,6 +92,8 @@ export class AppModule {
         SubmissionService,
         PrintService,
         PdfRenderer,
+        ReceiptsService,
+        SupportService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
       ],

@@ -75,7 +75,7 @@ const TITLES: Record<string, [string, string]> = {
   'DEBIT:SIMPLIFIED': ['إشعار مدين مبسط', 'Simplified Debit Note'],
 };
 
-const PAYMENT: Record<string, [string, string]> = {
+export const PAYMENT: Record<string, [string, string]> = {
   CASH: ['نقدي', 'Cash'],
   CREDIT: ['آجل', 'On credit'],
   BANK_TRANSFER: ['تحويل بنكي', 'Bank transfer'],
@@ -119,7 +119,7 @@ export function amount(value: string, minDecimals = 0): string {
 /** "15.00" → "15", "12.50" → "12.5". */
 const rate = (value: string) => amount(value);
 
-const num = (value: string | null | undefined) => (value ? `<span class="num">${esc(value)}</span>` : '—');
+export const num = (value: string | null | undefined) => (value ? `<span class="num">${esc(value)}</span>` : '—');
 
 function addressAr(a: PrintAddress): string {
   const parts = [a.buildingNumber ? `مبنى ${num(a.buildingNumber)}` : '', esc(a.street), esc(a.district), [esc(a.city), a.postalCode ? num(a.postalCode) : ''].filter(Boolean).join(' ')];
@@ -134,7 +134,7 @@ function addressEn(a: PrintAddress): string {
 }
 
 /** One label row: Arabic label | value | English label. `value` is already-escaped HTML. */
-const row = (ar: string, value: string, en: string, extra = '') =>
+export const row = (ar: string, value: string, en: string, extra = '') =>
   `<div class="row${extra}"><span class="ar-l">${ar}</span><span class="v">${value}</span><span class="en-l">${en}</span></div>`;
 
 /** A totals row: Arabic label | English label | amount (the amount column lines up at the end). */
@@ -142,7 +142,7 @@ const totalRow = (ar: string, en: string, value: string, extra = '') =>
   `<div class="row${extra}"><span class="ar-l">${ar}</span><span class="en-l">${en}</span><span class="v">${value}</span></div>`;
 
 /** Arabic name with the English one under it (when there is one). */
-const bilingual = (ar: string, en: string | null | undefined) => (en && en !== ar ? `${esc(ar)} <small dir="ltr">${esc(en)}</small>` : esc(ar));
+export const bilingual = (ar: string, en: string | null | undefined) => (en && en !== ar ? `${esc(ar)} <small dir="ltr">${esc(en)}</small>` : esc(ar));
 
 function party(titleAr: string, titleEn: string, p: PrintParty): string {
   return `<div class="party">
@@ -156,55 +156,8 @@ function party(titleAr: string, titleEn: string, p: PrintParty): string {
 </div>`;
 }
 
-export function renderPrintHtml(d: PrintData): string {
-  const [titleAr, titleEn] = TITLES[`${d.kind}:${d.profile}`] ?? TITLES['INVOICE:STANDARD']!;
-  const pay = PAYMENT[d.paymentMethod] ?? PAYMENT.OTHER!;
-  const note = d.noteType ? NOTE_TYPES[d.noteType] : undefined;
-  const s = d.seller;
-  const isNote = d.kind !== 'INVOICE';
-
-  const metaStart = [
-    row(isNote ? 'رقم الإشعار' : 'رقم الفاتورة', num(d.number), isNote ? 'Note No.' : 'Invoice No.'),
-    row('تاريخ الإصدار', num(`${d.issueDate} ${d.issueTime.slice(0, 5)}`), 'Issue date'),
-    row('تاريخ التوريد', num(d.supplyDate), 'Supply date'),
-    row('تاريخ الاستحقاق', num(d.dueDate), 'Due date'),
-  ];
-  const metaEnd = [
-    row('طريقة الدفع', bilingual(pay[0], pay[1]), 'Payment method'),
-    ...(d.original ? [row('الفاتورة الأصلية', num(d.original.number) + (d.original.issueDate ? ` <small>${num(d.original.issueDate)}</small>` : ''), 'Original invoice')] : []),
-    ...(note ? [row('نوع الإشعار', bilingual(note[0], note[1]), 'Note type')] : []),
-    ...(isNote && d.reason ? [row('السبب', esc(d.reason), 'Reason')] : []),
-    ...(d.project ? [row('المشروع', esc(d.project), 'Project')] : []),
-    ...(d.purchaseOrder ? [row('أمر الشراء', num(d.purchaseOrder), 'PO No.')] : []),
-  ];
-
-  const lines = d.lines
-    .map(
-      (l, i) =>
-        `<tr><td class="idx num">${i + 1}</td><td class="desc">${esc(l.description)}</td><td class="num">${esc(amount(l.quantity))}</td><td class="num">${esc(amount(l.unitPrice, 2))}</td><td class="num">${esc(money(l.net))}</td><td class="num">${esc(rate(d.vatRate))}%</td><td class="num">${esc(money(l.vat))}</td><td class="num">${esc(money(l.total))}</td></tr>`,
-    )
-    .join('\n');
-
-  const bank = d.bank
-    ? `<div class="bank">
-      <div class="bar"><span>بيانات البنك</span><span class="en" lang="en">Bank details</span></div>
-      <div class="rows">
-        ${row('البنك', esc(d.bank.bankName), 'Bank')}
-        ${row('اسم الحساب', esc(d.bank.accountName), 'Account name')}
-        ${row('رقم الآيبان', num(d.bank.iban.replace(/(.{4})(?=.)/g, '$1 ')), 'IBAN')}
-        ${d.bank.accountNumber ? row('رقم الحساب', num(d.bank.accountNumber), 'Account No.') : ''}
-      </div>
-    </div>`
-    : '<div></div>';
-
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<title>${esc(d.number)}</title>
-<style>
-${d.fontCss}
-:root { --ink: #000; --muted: #555; --rule: #cfcfcf; }
+/** Black and white, A4: shared by invoices, notes and receipt vouchers. */
+export const BASE_CSS = `:root { --ink: #000; --muted: #555; --rule: #cfcfcf; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @page { size: A4; margin: 9mm 12mm 8mm; }
@@ -255,25 +208,81 @@ table.items { width: 100%; border-collapse: collapse; }
 .cur { color: var(--muted); font-weight: 400; margin-inline-start: 1mm; }
 .foot { margin-top: auto; display: grid; grid-template-columns: 1fr 34mm; gap: 10mm; align-items: end; padding-top: 3mm; border-top: 1px solid var(--ink); break-inside: avoid; }
 .qr svg { width: 30mm; height: 30mm; display: block; }
-</style>
-</head>
-<body>
-<main class="page">
-  <header class="masthead">
+`;
+
+/** Company block: Arabic on the right, logo in the middle, English on the left. */
+export function masthead(s: PrintParty, logo: string | null): string {
+  return `<header class="masthead">
     <div class="co">
       <h2>${esc(s.nameAr)}</h2>
       ${s.vatNumber ? `<p>الرقم الضريبي: <b class="num">${esc(s.vatNumber)}</b></p>` : ''}
       ${s.crNumber ? `<p>السجل التجاري: <b class="num">${esc(s.crNumber)}</b></p>` : ''}
       <p>${addressAr(s.address)}</p>
     </div>
-    <div class="logo">${d.logo ? `<img src="${esc(d.logo)}" alt="">` : ''}</div>
+    <div class="logo">${logo ? `<img src="${esc(logo)}" alt="">` : ''}</div>
     <div class="co co-en" lang="en">
       <h2>${esc(s.nameEn ?? s.nameAr)}</h2>
       ${s.vatNumber ? `<p>VAT No.: <b class="num">${esc(s.vatNumber)}</b></p>` : ''}
       ${s.crNumber ? `<p>CR No.: <b class="num">${esc(s.crNumber)}</b></p>` : ''}
       <p>${addressEn(s.address)}</p>
     </div>
-  </header>
+  </header>`;
+}
+
+export function renderPrintHtml(d: PrintData): string {
+  const [titleAr, titleEn] = TITLES[`${d.kind}:${d.profile}`] ?? TITLES['INVOICE:STANDARD']!;
+  const pay = PAYMENT[d.paymentMethod] ?? PAYMENT.OTHER!;
+  const note = d.noteType ? NOTE_TYPES[d.noteType] : undefined;
+  const s = d.seller;
+  const isNote = d.kind !== 'INVOICE';
+
+  const metaStart = [
+    row(isNote ? 'رقم الإشعار' : 'رقم الفاتورة', num(d.number), isNote ? 'Note No.' : 'Invoice No.'),
+    row('تاريخ الإصدار', num(`${d.issueDate} ${d.issueTime.slice(0, 5)}`), 'Issue date'),
+    row('تاريخ التوريد', num(d.supplyDate), 'Supply date'),
+    row('تاريخ الاستحقاق', num(d.dueDate), 'Due date'),
+  ];
+  const metaEnd = [
+    row('طريقة الدفع', bilingual(pay[0], pay[1]), 'Payment method'),
+    ...(d.original ? [row('الفاتورة الأصلية', num(d.original.number) + (d.original.issueDate ? ` <small>${num(d.original.issueDate)}</small>` : ''), 'Original invoice')] : []),
+    ...(note ? [row('نوع الإشعار', bilingual(note[0], note[1]), 'Note type')] : []),
+    ...(isNote && d.reason ? [row('السبب', esc(d.reason), 'Reason')] : []),
+    ...(d.project ? [row('المشروع', esc(d.project), 'Project')] : []),
+    ...(d.purchaseOrder ? [row('أمر الشراء', num(d.purchaseOrder), 'PO No.')] : []),
+  ];
+
+  const lines = d.lines
+    .map(
+      (l, i) =>
+        `<tr><td class="idx num">${i + 1}</td><td class="desc">${esc(l.description)}</td><td class="num">${esc(amount(l.quantity))}</td><td class="num">${esc(amount(l.unitPrice, 2))}</td><td class="num">${esc(money(l.net))}</td><td class="num">${esc(rate(d.vatRate))}%</td><td class="num">${esc(money(l.vat))}</td><td class="num">${esc(money(l.total))}</td></tr>`,
+    )
+    .join('\n');
+
+  const bank = d.bank
+    ? `<div class="bank">
+      <div class="bar"><span>بيانات البنك</span><span class="en" lang="en">Bank details</span></div>
+      <div class="rows">
+        ${row('البنك', esc(d.bank.bankName), 'Bank')}
+        ${row('اسم الحساب', esc(d.bank.accountName), 'Account name')}
+        ${row('رقم الآيبان', num(d.bank.iban.replace(/(.{4})(?=.)/g, '$1 ')), 'IBAN')}
+        ${d.bank.accountNumber ? row('رقم الحساب', num(d.bank.accountNumber), 'Account No.') : ''}
+      </div>
+    </div>`
+    : '<div></div>';
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>${esc(d.number)}</title>
+<style>
+${d.fontCss}
+${BASE_CSS}
+</style>
+</head>
+<body>
+<main class="page">
+  ${masthead(s, d.logo)}
 
   <section class="title"><h1>${titleAr}</h1><span class="en" lang="en">${titleEn}</span></section>
 

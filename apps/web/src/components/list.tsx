@@ -162,6 +162,33 @@ export function FilterSelect({
   );
 }
 
+/**
+ * Filters without a search box (a statement's or a report's period), with the toolbar's live
+ * behaviour. "Clear" resets only its own keys, so the page's other parameters (a tab) stay.
+ */
+export function FilterBar({ children, keys, active }: { children: ReactNode; keys: readonly string[]; active: boolean }) {
+  const t = useTranslations('list');
+  const { apply, pending } = useApply();
+  return (
+    <ToolbarContext.Provider value={apply}>
+      <div role="group" className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-3">
+        {children}
+        {pending && <LoaderCircle className="mb-2.5 size-4 animate-spin text-ledger motion-reduce:animate-none" aria-hidden />}
+        {active && (
+          <button
+            type="button"
+            onClick={() => apply(Object.fromEntries(keys.map((k) => [k, undefined])))}
+            className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-muted hover:text-ledger"
+          >
+            <X className="size-4" aria-hidden />
+            {t('clear')}
+          </button>
+        )}
+      </div>
+    </ToolbarContext.Provider>
+  );
+}
+
 /** A date filter in the toolbar (from / to); applies as soon as a full date is picked or cleared. */
 export function DateFilter({ name, label, value }: { name: string; label: string; value?: string | undefined }) {
   const apply = useContext(ToolbarContext);

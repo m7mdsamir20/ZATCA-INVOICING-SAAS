@@ -4,6 +4,7 @@ import type { TenantAuth } from '../../auth/auth.types.js';
 import { DatabaseService } from '../../common/database.service.js';
 import { ApiError, notFound } from '../../common/errors.js';
 import { isoOf } from '../documents.service.js';
+import { isValidDocument } from '../statuses.js';
 import { PdfRenderer } from './pdf.renderer.js';
 import { renderPrintHtml, type PrintAddress, type PrintData, type PrintParty } from './template.js';
 
@@ -87,7 +88,7 @@ export class PrintService {
       taxTotal: doc.taxTotal.toFixed(2),
       taxInclusive: doc.taxInclusive.toFixed(2),
       bank: snap.bank ?? null,
-      logo: logo && /^image\/(png|jpeg)$/.test(logo.mimeType) ? `data:${logo.mimeType};base64,${Buffer.from(logo.data).toString('base64')}` : null,
+      logo: logoUri(logo),
       qrSvg,
       fontCss: this.renderer.fonts(),
     };
@@ -95,7 +96,7 @@ export class PrintService {
   }
 
   /** In memory, like the sign-in limiter: fine for one API instance (move to Redis when scaled out). */
-  private limit(userId: string): void {
+  limit(userId: string): void {
     const now = Date.now();
     const entry = this.hits.get(userId);
     if (!entry || entry.resetAt <= now) {
@@ -109,10 +110,7 @@ export class PrintService {
 }
 
 /** Standard: only once cleared. Simplified: from issue (it is valid at once and reported later). */
-export function isPrintable(doc: { profile: string; status: string }): boolean {
-  if (doc.profile === 'STANDARD') return doc.status === 'CLEARED';
-  return doc.status === 'ISSUED' || doc.status === 'REPORTED';
-}
+export const isPrintable = isValidDocument;
 
 /** The base64 TLV in the QR AdditionalDocumentReference of a UBL invoice, or null. */
 export function qrOf(xml: string): string | null {
@@ -120,9 +118,14 @@ export function qrOf(xml: string): string | null {
   return match ? match[1]!.replace(/\s+/g, '') : null;
 }
 
+/** The company logo as a data: URI (PNG/JPEG only, checked again here), or null. */
+export function logoUri(logo: { mimeType: string; data: Uint8Array } | null): string | null {
+  return logo && /^image\/(png|jpeg)$/.test(logo.mimeType) ? `data:${logo.mimeType};base64,${Buffer.from(logo.data).toString('base64')}` : null;
+}
+
 const EMPTY_ADDRESS: PrintAddress = { street: null, streetEn: null, district: null, city: null, cityEn: null, buildingNumber: null, postalCode: null };
 
-function partyOf(p: NonNullable<Snapshot['seller']>): PrintParty {
+export function partyOf(p: NonNullable<Snapshot['seller']>): PrintParty {
   return {
     nameAr: p.nameAr ?? '',
     nameEn: p.nameEn ?? null,

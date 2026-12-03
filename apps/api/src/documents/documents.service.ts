@@ -8,14 +8,13 @@ import { DatabaseService } from '../common/database.service.js';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors.js';
 import { riyadhToday } from '../company/tax-rates.controller.js';
 import { missingRef, paging } from '../masterdata/paging.js';
+import { invoiceDues } from '../receipts/balances.js';
+import { ACCEPTED, isValidDocument, LIVE } from './statuses.js';
 
 export const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 export const isoOf = (date: Date) => date.toISOString().slice(0, 10);
 
-/** Accepted by ZATCA: the only invoices a note can correct. */
-export const ACCEPTED = ['CLEARED', 'REPORTED'];
-/** Notes that count against an invoice: issued (waiting for ZATCA) or accepted. */
-export const LIVE = ['ISSUED', 'CLEARED', 'REPORTED'];
+export { ACCEPTED, LIVE } from './statuses.js';
 
 const TABS: Record<NonNullable<DocumentListQuery['tab']>, Prisma.DocumentWhereInput> = {
   review: { status: 'DRAFT' },
@@ -162,8 +161,13 @@ export class DocumentsService {
       db.document.groupBy({ by: ['status'], where: countsBase, _count: { _all: true } }),
     ]);
     const count = (status: string) => byStatus.find((s) => s.status === status)?._count._all ?? 0;
-    const result: Paged<ReturnType<typeof listItem>> & { counts: Record<string, number> } = {
-      items: rows.map(listItem),
+    // Paid and remaining of each valid invoice on the page (docs/UI_PLAN.md §3.4).
+    const dues = await invoiceDues(db, rows.filter((r) => r.kind === 'INVOICE' && isValidDocument(r)));
+    const result: Paged<ReturnType<typeof listItem> & { payment: { paid: string; due: string } | null }> & { counts: Record<string, number> } = {
+      items: rows.map((r) => {
+        const d = dues.get(r.id);
+        return { ...listItem(r), payment: d ? { paid: d.paid, due: d.due } : null };
+      }),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -214,6 +218,8 @@ export class DocumentsService {
       events: events.map((e) => ({ action: e.action, at: e.createdAt, by: nameOf(e.actorId) })),
       /** Invoices: what credit notes may still take (docs/UI_PLAN.md §3.3). */
       balance: doc.kind === 'INVOICE' ? await creditBalance(db, doc.id, doc.taxInclusive) : null,
+      /** Valid invoices: total after notes, paid by receipts, still due (UI_PLAN §3.4). */
+      payment: doc.kind === 'INVOICE' && isValidDocument(doc) ? ((await invoiceDues(db, [doc])).get(doc.id) ?? null) : null,
     };
   }
 

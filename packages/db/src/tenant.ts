@@ -18,6 +18,9 @@ export const TENANT_MODELS = new Set<string>([
   'Document',
   'DocumentLine',
   'NumberSeries',
+  'Receipt',
+  'SupportTicket',
+  'SupportMessage',
   'AuditLog',
 ]);
 

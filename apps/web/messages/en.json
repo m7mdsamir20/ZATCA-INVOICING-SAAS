@@ -180,7 +180,8 @@
       "tooLarge": "The discount is larger than the lines total."
     },
     "date": {
-      "invalid": "Invalid date."
+      "invalid": "Invalid date.",
+      "future": "The date cannot be after today."
     },
     "dueDate": {
       "beforeSupply": "The due date must be on or after the supply date."
@@ -206,12 +207,36 @@
       "changed": "The document was changed at the same moment. Reopen it, check it, then approve."
     },
     "invoice": {
-      "prefixMissing": "Set the invoice code in Settings → Company details first."
+      "prefixMissing": "Set the invoice code in Settings → Company details first.",
+      "required": "Choose the invoice.",
+      "notDue": "This invoice is not available for this customer, or is not accepted yet."
     },
     "pdf": {
       "busy": "Printing is busy with other documents. Try again in a moment.",
       "unavailable": "The print file could not be prepared. Try again, and tell support if it keeps happening.",
       "tooMany": "Too many print requests in a short time. Wait a minute and try again."
+    },
+    "receipt": {
+      "exceedsDue": "The amount is more than what remains on the invoice."
+    },
+    "amount": {
+      "invalid": "Enter a valid amount above zero (up to two decimals)."
+    },
+    "description": {
+      "required": "Write a description (at least 3 characters)."
+    },
+    "bank": {
+      "missing": "The company has no bank account. Add it in Settings or choose another payment method."
+    },
+    "ticket": {
+      "body": "Write at least 3 characters."
+    },
+    "attachment": {
+      "type": "The attachment must be a PNG or JPEG image or a PDF.",
+      "tooLarge": "The attachment is larger than 700 KB."
+    },
+    "support": {
+      "tooMany": "Too many messages in a short time. Wait a few minutes and try again."
     }
   },
   "auth": {
@@ -249,17 +274,26 @@
     "languageLabel": "Change language",
     "account": "My account"
   },
-  "comingSoon": {
-    "title": "This screen isn't built yet",
-    "body": "It will arrive in a later milestone of the approved plan."
-  },
   "home": {
     "greeting": "Welcome, {name}",
-    "lead": "A summary of invoices and their ZATCA status will appear here once invoicing is live.",
     "setupTitle": "Set up the company",
     "setupProfile": "Complete the company details and national address",
     "setupZatca": "Connect the company with ZATCA",
-    "setupUsers": "Add users and set their permissions"
+    "setupUsers": "Add users and set their permissions",
+    "cards": {
+      "review": "Invoices under review",
+      "reviewHint": "Waiting for approval",
+      "rejected": "Rejected by ZATCA",
+      "rejectedHint": "Correct them with a new invoice",
+      "unreported": "Simplified, not reported yet",
+      "unreportedHint": "Sent again automatically",
+      "month": "Sales this month incl. VAT",
+      "monthBefore": "Before VAT",
+      "monthCount": "{count, plural, =0 {no invoices} one {# invoice} other {# invoices}}"
+    },
+    "certExpiring": "The ZATCA certificate ends in {days, plural, =0 {less than a day} one {# day} other {# days}} ({date}). Renew it before then so invoicing does not stop.",
+    "certExpired": "The ZATCA certificate ended on {date}; invoices cannot be issued until it is renewed.",
+    "certAction": "ZATCA link"
   },
   "companies": {
     "title": "Companies",
@@ -564,7 +598,15 @@
     "address": "National address",
     "projects": "Customer's projects",
     "noProjects": "This customer has no projects.",
-    "later": "The customer's invoices, receipts and statement will appear here with the invoicing milestone."
+    "balance": "Balance due",
+    "tabs": {
+      "projects": "Projects",
+      "invoices": "Invoices",
+      "receipts": "Receipts",
+      "statement": "Statement"
+    },
+    "noInvoices": "This customer has no invoices.",
+    "noReceipts": "This customer has no receipts."
   },
   "projects": {
     "title": "Projects",
@@ -737,7 +779,10 @@
     "reason": "Reason",
     "noteType": "Note type",
     "noInvoiceCode": "The invoice code is not set yet: you can save the draft and approve it once the code is set in the company settings.",
-    "notLinked": "The company is not linked with ZATCA yet: you can save the draft and approve it once linked (Settings → ZATCA connection)."
+    "notLinked": "The company is not linked with ZATCA yet: you can save the draft and approve it once linked (Settings → ZATCA connection).",
+    "paidDue": "Paid / remaining",
+    "paymentTitle": "Payment",
+    "receiptsOfInvoice": "Receipts on this invoice"
   },
   "invoices": {
     "title": "Invoices",
@@ -774,5 +819,132 @@
     "invoiceNumberHint": "If the company issued invoices in a previous system, start from the next number after the last one.",
     "firstNumber": "The first invoice will be numbered <n>{number}</n>",
     "notSet": "Not set"
+  },
+  "receipts": {
+    "title": "Receipts",
+    "new": "New receipt",
+    "create": "Save receipt",
+    "searchHint": "Search by receipt or invoice number, customer or description",
+    "empty": "No receipts yet. Record the first payment from a customer on an invoice that is due.",
+    "number": "Receipt No.",
+    "date": "Date",
+    "customer": "Customer",
+    "invoice": "Invoice",
+    "dueInvoice": "Invoice due",
+    "amount": "Amount",
+    "method": "Payment method",
+    "bank": "Bank",
+    "description": "Description",
+    "descriptionHint": "For example: first payment on the invoice.",
+    "view": "View",
+    "viewTitle": "Receipt {number}",
+    "chooseCustomer": "Choose the customer",
+    "chooseInvoice": "Choose the invoice",
+    "noDueInvoices": "This customer has no invoice with a balance due.",
+    "loadingInvoices": "Loading invoices…",
+    "invoiceOption": "{number} — {due} due",
+    "balanceTitle": "Invoice balance",
+    "total": "Invoice total",
+    "totalHint": "After credit and debit notes",
+    "paid": "Paid",
+    "due": "Remaining",
+    "noBank": "The company has no bank account yet. The company manager adds it in Settings → Bank account.",
+    "noCustomers": "Add a customer first on the Customers page.",
+    "createdBy": "Recorded by",
+    "createdAt": "Recorded at",
+    "currency": "SAR",
+    "register": "Record a receipt",
+    "methods": {
+      "CASH": "Cash",
+      "BANK_TRANSFER": "Bank transfer",
+      "CARD": "Card",
+      "OTHER": "Other"
+    }
+  },
+  "statement": {
+    "date": "Date",
+    "document": "Document",
+    "invoice": "Invoice",
+    "debit": "Debit",
+    "credit": "Credit",
+    "balance": "Balance",
+    "opening": "Opening balance",
+    "totals": "Totals and closing balance",
+    "empty": "No entries in this period.",
+    "types": {
+      "INVOICE": "Invoice",
+      "DEBIT": "Debit note",
+      "CREDIT": "Credit note",
+      "RECEIPT": "Receipt"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "tabs": {
+      "invoices": "Sales invoices",
+      "credit": "Credit notes",
+      "debit": "Debit notes",
+      "receipts": "Payments",
+      "vat": "VAT summary"
+    },
+    "basis": "Only documents accepted by ZATCA and issued simplified invoices count, by issue date. Default period: from the first of the month until today.",
+    "empty": "No data in this period.",
+    "totalCount": "Total ({count})",
+    "vat": {
+      "document": "Document",
+      "count": "Count",
+      "taxable": "Taxable amount",
+      "vat": "VAT",
+      "net": "Net for the period",
+      "kinds": {
+        "INVOICE": "Sales invoices",
+        "DEBIT": "Debit notes",
+        "CREDIT": "Credit notes (deducted)"
+      }
+    }
+  },
+  "support": {
+    "title": "Technical support",
+    "deskTitle": "Support tickets",
+    "new": "New ticket",
+    "newHint": "Describe the problem or question in detail; you can attach a screenshot or a PDF. The support team will answer here.",
+    "searchHint": "Search by ticket number or message text",
+    "deskSearchHint": "Search by ticket number, message text or company name",
+    "empty": "No support tickets. If you run into a problem or have a question, open a new ticket.",
+    "deskEmpty": "No tickets from companies yet.",
+    "noResults": "No matching tickets.",
+    "tabs": {
+      "all": "All",
+      "OPEN": "Open",
+      "CLOSED": "Closed"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "CLOSED": "Closed"
+    },
+    "number": "Ticket no.",
+    "company": "Company",
+    "subject": "Subject",
+    "status": "Status",
+    "messages": "Messages",
+    "lastActivity": "Last activity",
+    "viewTitle": "Ticket #{number}",
+    "conversation": "Conversation",
+    "team": "Support team",
+    "formerUser": "Former user",
+    "description": "Describe the problem",
+    "attachment": "Attachment",
+    "attachmentHint": "optional — a PNG or JPEG image or a PDF, up to 700 KB",
+    "send": "Send ticket",
+    "reply": "Send reply",
+    "replyLabel": "Your reply",
+    "replyReopens": "Your reply (reopens the ticket)",
+    "close": "Close ticket",
+    "reopen": "Reopen ticket",
+    "closed": "Ticket closed",
+    "reopened": "Ticket reopened",
+    "attachmentChoose": "Choose a file",
+    "attachmentChange": "Change file",
+    "attachmentNone": "No file chosen"
   }
 }

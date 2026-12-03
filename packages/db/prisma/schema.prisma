@@ -60,18 +60,21 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  roles          Role[]
-  users          User[]
-  taxRates       TaxRate[]
-  bankAccount    BankAccount?
-  logo           CompanyLogo?
-  egsUnits       EgsUnit[]
-  customers      Customer[]
-  projects       Project[]
-  purchaseOrders PurchaseOrder[]
-  documents      Document[]
-  documentLines  DocumentLine[]
-  numberSeries   NumberSeries[]
+  roles           Role[]
+  users           User[]
+  taxRates        TaxRate[]
+  bankAccount     BankAccount?
+  logo            CompanyLogo?
+  egsUnits        EgsUnit[]
+  customers       Customer[]
+  projects        Project[]
+  purchaseOrders  PurchaseOrder[]
+  documents       Document[]
+  documentLines   DocumentLine[]
+  numberSeries    NumberSeries[]
+  receipts        Receipt[]
+  supportTickets  SupportTicket[]
+  supportMessages SupportMessage[]
 
   @@index([vatNumber])
 }
@@ -356,6 +359,7 @@ model Customer {
   tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   projects  Project[]
   documents Document[]
+  receipts  Receipt[]
 
   @@index([tenantId, createdAt])
   @@index([tenantId, nameAr])
@@ -479,6 +483,7 @@ model Document {
   original      Document?      @relation("DocumentNotes", fields: [originalId], references: [id], onDelete: Restrict)
   notes         Document[]     @relation("DocumentNotes")
   lines         DocumentLine[]
+  receipts      Receipt[]
 
   @@unique([tenantId, number])
   @@index([tenantId, kind, status, createdAt])
@@ -511,11 +516,88 @@ model DocumentLine {
 model NumberSeries {
   id       String @id @default(cuid())
   tenantId String
-  /// INVOICE | CREDIT | DEBIT
+  /// INVOICE | CREDIT | DEBIT | RECEIPT | TICKET
   kind     String @db.VarChar(8)
   last     Int    @default(0)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
   @@unique([tenantId, kind])
+}
+
+/// A payment from a customer on one of its invoices (APEX P96, docs/UI_PLAN.md §3.4). Registered
+/// once and never edited: the amount can never exceed what is still due on the invoice, checked
+/// while the invoice row is locked (ReceiptsService).
+model Receipt {
+  id            String   @id @default(cuid())
+  tenantId      String
+  /// Visible number: INV-RV-000001 (the company's invoice code).
+  number        String   @db.VarChar(40)
+  date          DateTime @db.Date
+  customerId    String
+  invoiceId     String
+  amount        Decimal  @db.Decimal(18, 2)
+  /// CASH | BANK_TRANSFER | CARD | OTHER
+  paymentMethod String   @db.VarChar(16)
+  /// The company's bank account the money went to (bank transfer), as it was on that day.
+  bankName      String?  @db.VarChar(120)
+  bankIban      String?  @db.VarChar(34)
+  description   String   @db.VarChar(500)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  invoice  Document @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, number])
+  @@index([tenantId, date])
+  @@index([tenantId, customerId])
+  @@index([invoiceId])
+}
+
+/// A support ticket from a company to us, the platform (APEX P52, docs/UI_PLAN.md §3.10). Any user
+/// of the company sees the company's tickets; platform administrators see every company's tickets
+/// (and nothing else of the company).
+model SupportTicket {
+  id            String   @id @default(cuid())
+  tenantId      String
+  /// 1, 2, 3… per company.
+  number        Int
+  /// OPEN | CLOSED
+  status        String   @default("OPEN") @db.VarChar(6)
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  /// The latest message, to list the most recently active first.
+  lastMessageAt DateTime @default(now())
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  messages SupportMessage[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status, lastMessageAt])
+  @@index([status, lastMessageAt])
+}
+
+/// A message of a ticket: the first one is the description. At most one attachment (PNG, JPEG or
+/// PDF, checked by its bytes), kept in the database like the logo and served only as a download.
+model SupportMessage {
+  id             String   @id @default(cuid())
+  tenantId       String
+  ticketId       String
+  authorId       String?
+  /// Written by a platform administrator (the support team), not by the company.
+  fromPlatform   Boolean  @default(false)
+  body           String   @db.Text
+  attachmentName String?  @db.VarChar(120)
+  attachmentType String?  @db.VarChar(20)
+  attachment     Bytes?   @db.MediumBlob
+  createdAt      DateTime @default(now())
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, ticketId, createdAt])
 }

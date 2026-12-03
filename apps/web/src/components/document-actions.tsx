@@ -72,14 +72,14 @@ export function DraftActions({ id, listHref, canApprove, canDelete, initialError
  * Print and PDF for an issued document. The PDF is fetched first so a refusal (busy, too many) is
  * shown here in the user's language instead of raw JSON in a new tab.
  */
-export function PrintActions({ id }: { id: string }) {
+export function PrintActions({ href }: { href: string }) {
   const t = useTranslations('documents');
   const errorText = useErrorText();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   async function fetchPdf(): Promise<{ url: string; name: string }> {
-    const res = await fetch(`/api/documents/${id}/pdf`, { credentials: 'same-origin', cache: 'no-store' });
+    const res = await fetch(href, { credentials: 'same-origin', cache: 'no-store' });
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
       throw new Error(typeof body?.error === 'string' && body.error.includes('.') ? body.error : 'internal');

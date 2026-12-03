@@ -7,6 +7,7 @@ import { AuditService } from '../common/audit.service.js';
 import { DatabaseService } from '../common/database.service.js';
 import { notFound } from '../common/errors.js';
 import { parse, parseId } from '../common/validate.js';
+import { customerBalances } from '../receipts/balances.js';
 import { paging } from './paging.js';
 
 const OPTIONAL = ['vatNumber', 'crNumber', 'otherId', 'phone', 'email', 'website', 'notes', 'cityEn', 'region', 'regionEn', 'district', 'street', 'streetEn', 'buildingNumber', 'postalCode'] as const;
@@ -43,7 +44,11 @@ export class CustomersController {
       db.customer.findMany({ where, select: LIST_FIELDS, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...paging(page, pageSize) }),
       db.customer.count({ where }),
     ]);
-    return { items, total, page, pageSize };
+    // Balance due (docs/UI_PLAN.md §3.5): accepted invoices + debit notes − credit notes − receipts.
+    // The balance comes from the invoices: like the statement, only for those who may see them.
+    if (!auth.permissions.has('documents.view')) return { items: items.map((c) => ({ ...c, balance: null })), total, page, pageSize };
+    const balances = await customerBalances(db, items.map((c) => c.id));
+    return { items: items.map((c) => ({ ...c, balance: balances.get(c.id) ?? '0.00' })), total, page, pageSize };
   }
 
   /** Every customer's id and names, for pickers (projects now, invoices in M5). */

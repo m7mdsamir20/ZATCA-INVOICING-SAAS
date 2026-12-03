@@ -140,6 +140,11 @@ export interface CustomerRow {
   createdAt: string;
 }
 
+export interface CustomerListRow extends CustomerRow {
+  /** Accepted invoices + debit notes − credit notes − receipts; null without documents.view. */
+  balance: string | null;
+}
+
 export interface Customer extends CustomerRow {
   crNumber: string | null;
   otherId: string | null;
@@ -206,6 +211,8 @@ export interface DocumentRow {
   createdAt: string;
   customer: { id: string; nameAr: string; nameEn: string } | null;
   original: { id: string; number: string | null } | null;
+  /** Valid invoices only: paid by receipts and still due. */
+  payment: { paid: string; due: string } | null;
 }
 
 export interface DocumentPage {
@@ -285,6 +292,7 @@ export interface DocumentDetail {
   approvedBy: string | null;
   events: { action: string; at: string; by: string | null }[];
   balance: CreditBalance | null;
+  payment: { total: string; paid: string; due: string } | null;
 }
 
 export interface DocumentTotals {
@@ -310,4 +318,122 @@ export interface InvoiceOption {
   taxInclusive: string;
   issueDate: string | null;
   customer: { nameAr: string; nameEn: string } | null;
+}
+
+export type ReceiptMethod = 'CASH' | 'BANK_TRANSFER' | 'CARD' | 'OTHER';
+
+export interface ReceiptRow {
+  id: string;
+  number: string;
+  date: string;
+  amount: string;
+  paymentMethod: ReceiptMethod;
+  bankName: string | null;
+  description: string;
+  createdAt: string;
+  customer: CustomerOption;
+  invoice: { id: string; number: string | null };
+}
+
+export interface ReceiptDetail extends ReceiptRow {
+  bankIban: string | null;
+  createdBy: string | null;
+}
+
+/** GET /receipts/options/invoices: a customer's invoice that still has something due. */
+export interface DueInvoice {
+  id: string;
+  number: string | null;
+  issueDate: string | null;
+  total: string;
+  paid: string;
+  due: string;
+}
+
+/** GET /customers/:id/statement. */
+export interface Statement {
+  opening: string;
+  debit: string;
+  credit: string;
+  closing: string;
+  entries: {
+    date: string;
+    type: 'INVOICE' | 'DEBIT' | 'CREDIT' | 'RECEIPT';
+    id: string;
+    number: string;
+    invoice: { id: string; number: string | null } | null;
+    debit: string;
+    credit: string;
+    balance: string;
+  }[];
+}
+
+/** GET /reports/invoices | credit | debit. */
+export interface DocumentReport {
+  items: (Pick<DocumentRow, 'id' | 'kind' | 'profile' | 'status' | 'number' | 'issueDate' | 'noteType' | 'reason' | 'taxExclusive' | 'taxTotal' | 'taxInclusive' | 'original'> & {
+    customer: { id: string; nameAr: string; nameEn: string; vatNumber: string | null } | null;
+  })[];
+  total: number;
+  page: number;
+  pageSize: number;
+  sums: { taxExclusive: string; taxTotal: string; taxInclusive: string };
+}
+
+/** GET /reports/receipts. */
+export interface ReceiptReport {
+  items: Omit<ReceiptRow, 'createdAt'>[];
+  total: number;
+  page: number;
+  pageSize: number;
+  sums: { amount: string };
+}
+
+/** GET /reports/vat. */
+export interface VatReport {
+  rows: { kind: 'INVOICE' | 'DEBIT' | 'CREDIT'; profile: DocumentProfile; count: number; taxExclusive: string; taxTotal: string; taxInclusive: string }[];
+  net: { taxExclusive: string; taxTotal: string; taxInclusive: string };
+}
+
+/** GET /home: the invoice cards (null without documents.view) and the certificate warning. */
+export interface HomeSummary {
+  cards: {
+    review: number;
+    rejected: number;
+    unreported: number;
+    month: { from: string; to: string; count: number; taxExclusive: string; taxInclusive: string };
+  } | null;
+  certificate: { expiresAt: string; daysLeft: number; expired: boolean } | null;
+}
+
+export type TicketStatus = 'OPEN' | 'CLOSED';
+
+/** A row of GET /support/tickets (or /platform/tickets, which adds the company). */
+export interface TicketRow {
+  id: string;
+  number: number;
+  status: TicketStatus;
+  createdAt: string;
+  lastMessageAt: string;
+  excerpt: string;
+  messages: number;
+  company?: { id: string; nameAr: string; nameEn: string };
+}
+
+/** GET /support/tickets/:id: the conversation; attachments are downloaded on their own. */
+export interface TicketDetail {
+  id: string;
+  number: number;
+  status: TicketStatus;
+  createdAt: string;
+  lastMessageAt: string;
+  company?: { id: string; nameAr: string; nameEn: string };
+  messages: {
+    id: string;
+    fromPlatform: boolean;
+    author: string | null;
+    body: string;
+    attachmentName: string | null;
+    attachmentType: string | null;
+    createdAt: string;
+  }[];
 }

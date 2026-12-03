@@ -17,7 +17,7 @@ import { SubmissionService } from './submission.service.js';
 const PAYMENT_MEANS: Record<string, string> = { CASH: '10', CREDIT: '30', BANK_TRANSFER: '42', CARD: '48', OTHER: '1' };
 /** Profiles each EGS unit type may issue (CSR "title": 1100 both, 1000 standard, 0100 simplified). */
 const UNIT_PROFILES: Record<string, string[]> = { '1100': ['STANDARD', 'SIMPLIFIED'], '1000': ['STANDARD'], '0100': ['SIMPLIFIED'] };
-const SERIES_MARK: Record<string, string> = { INVOICE: '', CREDIT: 'CN-', DEBIT: 'DN-' };
+const SERIES_MARK: Record<string, string> = { INVOICE: '', CREDIT: 'CN-', DEBIT: 'DN-', RECEIPT: 'RV-' };
 
 /**
  * Approval = issuing (CLAUDE.md §4): number, ICV/PIH, XML, hash and signature in one transaction
@@ -170,8 +170,8 @@ export class IssueService {
   }
 }
 
-/** Next visible number of the company's series of this kind; invoices continue from its start number. */
-async function nextNumber(tx: Pick<TenantDb, 'numberSeries' | '$queryRaw'>, tenantId: string, kind: string, prefix: string, start: number) {
+/** Next visible number of the company's series of this kind (receipts too); invoices continue from its start number. */
+export async function nextNumber(tx: Pick<TenantDb, 'numberSeries' | '$queryRaw'>, tenantId: string, kind: string, prefix: string, start: number) {
   await tx.numberSeries.upsert({
     where: { tenantId_kind: { tenantId, kind } },
     create: { tenantId, kind },

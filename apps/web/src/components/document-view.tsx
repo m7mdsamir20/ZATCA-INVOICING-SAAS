@@ -1,9 +1,9 @@
-import { Copy, FileCode2, MinusCircle, Pencil, PlusCircle } from 'lucide-react';
+import { Copy, FileCode2, MinusCircle, Pencil, PlusCircle, ReceiptText } from 'lucide-react';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { CurrentUser } from '@zatca/shared';
 import type { DocumentDetail } from '@/lib/types';
-import { formatDate, formatDateTime, formatMoney, formatQuantity, localName } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney, formatQuantity, isPositive, localName } from '@/lib/format';
 import { DraftActions, PrintActions } from './document-actions';
 import { TotalsPanel } from './document-lines';
 import { documentHref, DocumentStatusStamp } from './documents';
@@ -49,7 +49,7 @@ export async function DocumentView({ doc, me, approveError }: { doc: DocumentDet
       {draft && (canDelete || can('documents.approve')) && (
         <DraftActions id={doc.id} listHref={list.href} canApprove={can('documents.approve')} canDelete={canDelete} initialError={approveError} />
       )}
-      {printable(doc) && <PrintActions id={doc.id} />}
+      {printable(doc) && <PrintActions href={`/api/documents/${doc.id}/pdf`} />}
       {!draft && (
         <LinkButton href={`/api/documents/${doc.id}/xml`} variant="secondary" prefetch={false}>
           <FileCode2 className="size-4" aria-hidden />
@@ -67,6 +67,12 @@ export async function DocumentView({ doc, me, approveError }: { doc: DocumentDet
             {t('documents.debitNote')}
           </LinkButton>
         </>
+      )}
+      {isInvoice && doc.customer && doc.payment && isPositive(doc.payment.due) && can('receipts.manage') && (
+        <LinkButton href={`/receipts?pay=${doc.id}&for=${doc.customer.id}`} variant="secondary">
+          <ReceiptText className="size-4" aria-hidden />
+          {t('receipts.register')}
+        </LinkButton>
       )}
       {isInvoice && doc.status === 'REJECTED' && can('documents.manage') && (
         <LinkButton href={`/invoices/new?copy=${doc.id}`}>
@@ -202,6 +208,29 @@ export async function DocumentView({ doc, me, approveError }: { doc: DocumentDet
           )}
         </div>
       </Block>
+
+      {isInvoice && doc.payment && (
+        <Block title={t('documents.paymentTitle')}>
+          <dl className="grid gap-x-5 gap-y-4 px-5 py-5 sm:grid-cols-3">
+            <Detail label={t('receipts.total')}>
+              <span className="num">{formatMoney(doc.payment.total)}</span>
+            </Detail>
+            <Detail label={t('receipts.paid')}>
+              <span className="num">{formatMoney(doc.payment.paid)}</span>
+            </Detail>
+            <Detail label={t('receipts.due')}>
+              <span className={cx('num', isPositive(doc.payment.due) ? 'text-ledger' : 'text-st-ok')}>{formatMoney(doc.payment.due)}</span>
+            </Detail>
+          </dl>
+          {can('receipts.manage') && (
+            <p className="border-t border-rule px-5 py-3 text-xs">
+              <Link href={`/receipts?q=${encodeURIComponent(doc.number ?? '')}`} className="text-ledger hover:underline">
+                {t('documents.receiptsOfInvoice')}
+              </Link>
+            </p>
+          )}
+        </Block>
+      )}
 
       {isInvoice && doc.balance && accepted && (
         <Block title={t('documents.balanceTitle')}>

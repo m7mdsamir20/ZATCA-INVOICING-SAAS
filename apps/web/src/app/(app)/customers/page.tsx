@@ -5,19 +5,21 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { FilterSelect, ListToolbar, Pager } from '@/components/list';
 import { EmptyState, LinkButton, PageHeader, Sheet, Table, Td, Th } from '@/components/ui';
 import { apiGet } from '@/lib/api.server';
-import { formatDate, localName } from '@/lib/format';
+import { formatDate, formatMoney, localName } from '@/lib/format';
 import { requireCompanyUser } from '@/lib/guards';
 import { pickParams, toQuery, type SearchParams } from '@/lib/list';
-import type { CustomerRow, Paged } from '@/lib/types';
+import type { CustomerListRow, Paged } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('customers'))('title') };
 }
 
 export default async function CustomersPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireCompanyUser('masterdata.manage');
+  const me = await requireCompanyUser('masterdata.manage');
+  // The balance comes from the invoices: shown only to those who may see them (the API sends null).
+  const showBalance = me.permissions.includes('documents.view');
   const params = pickParams(await searchParams, ['q', 'type', 'page'] as const);
-  const [list, t, locale] = await Promise.all([apiGet<Paged<CustomerRow>>(`/customers${toQuery(params)}`), getTranslations(), getLocale()]);
+  const [list, t, locale] = await Promise.all([apiGet<Paged<CustomerListRow>>(`/customers${toQuery(params)}`), getTranslations(), getLocale()]);
   const filtered = Boolean(params.q || params.type);
   const newButton = (
     <LinkButton href="/customers/new">
@@ -50,6 +52,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
                   <Th num>{t('customers.vatNumber')}</Th>
                   <Th num>{t('customers.phone')}</Th>
                   <Th>{t('customers.city')}</Th>
+                  {showBalance && <Th num>{t('customers.balance')}</Th>}
                   <Th num>{t('customers.createdAt')}</Th>
                 </tr>
               </thead>
@@ -67,6 +70,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
                       <span dir="ltr">{c.phone ?? '—'}</span>
                     </Td>
                     <Td>{locale === 'ar' ? c.city : (c.cityEn ?? c.city)}</Td>
+                    {showBalance && (
+                      <Td num className="font-medium">
+                        {formatMoney(c.balance)}
+                      </Td>
+                    )}
                     <Td num>{formatDate(c.createdAt, locale)}</Td>
                   </tr>
                 ))}

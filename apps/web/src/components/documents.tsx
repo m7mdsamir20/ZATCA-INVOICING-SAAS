@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { DocumentRow, DocumentStatus } from '@/lib/types';
-import { formatDate, formatMoney, localName } from '@/lib/format';
+import { formatDate, formatMoney, isPositive, localName } from '@/lib/format';
 import { cx, Stamp, Table, Td, Th, type Tone } from './ui';
 
 /** Shared pieces of the invoices and notes screens (server-safe: no client hooks). */
@@ -58,6 +58,7 @@ export function DocumentTable({ items, locale, notes }: { items: DocumentRow[]; 
           <Th num>{t('beforeVat')}</Th>
           <Th num>{t('vat')}</Th>
           <Th num>{t('total')}</Th>
+          {!notes && <Th num>{t('paidDue')}</Th>}
           <Th>{t('status')}</Th>
         </tr>
       </thead>
@@ -96,6 +97,21 @@ export function DocumentTable({ items, locale, notes }: { items: DocumentRow[]; 
             <Td num className="font-medium">
               {formatMoney(d.taxInclusive)}
             </Td>
+            {!notes && (
+              <Td num className="whitespace-nowrap">
+                {d.payment ? (
+                  <>
+                    <span className="text-muted">{formatMoney(d.payment.paid)}</span>
+                    <span className="mx-1 text-muted" aria-hidden>
+                      /
+                    </span>
+                    <span className={isPositive(d.payment.due) ? 'font-medium' : 'text-st-ok'}>{formatMoney(d.payment.due)}</span>
+                  </>
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
+              </Td>
+            )}
             <Td>
               <DocumentStatusStamp status={d.status} withWarnings={d.withWarnings} />
             </Td>

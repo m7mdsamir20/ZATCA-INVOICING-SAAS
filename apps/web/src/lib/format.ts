@@ -35,8 +35,12 @@ export function formatMoney(value: string | null | undefined, digits = 2): strin
   const [int = '0', frac = ''] = (negative ? value.slice(1) : value).split('.');
   const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const fraction = digits > 0 ? `.${frac.padEnd(digits, '0').slice(0, digits)}` : '';
-  return `${negative ? '-' : ''}${grouped}${fraction}`;
+  // The left-to-right mark keeps the minus sign before the digits inside Arabic text.
+  return `${negative ? '\u200e-' : ''}${grouped}${fraction}`;
 }
+
+/** Whether an amount string from the API is above zero (display decisions only, no arithmetic). */
+export const isPositive = (value: string) => !value.startsWith('-') && /[1-9]/.test(value);
 
 /** A quantity or unit price as entered (up to 6 decimals), without trailing zeros. */
 export function formatQuantity(value: string): string {

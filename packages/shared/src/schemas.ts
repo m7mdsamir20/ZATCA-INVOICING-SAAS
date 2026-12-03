@@ -416,3 +416,71 @@ export const documentPreviewSchema = z.object({
   lines: z.array(documentLineSchema).max(500),
 });
 export type DocumentPreviewInput = z.infer<typeof documentPreviewSchema>;
+
+// ---------------------------------------------------------------- receipts (M6)
+
+/** How a customer paid (APEX P96 "طريقة السداد"): the invoice's methods without "on credit". */
+export const receiptMethods = ['CASH', 'BANK_TRANSFER', 'CARD', 'OTHER'] as const;
+export type ReceiptMethod = (typeof receiptMethods)[number];
+
+/** APEX P96 fields (docs/UI_PLAN.md §3.4). The bank is the company's account, taken by the server. */
+export const receiptSchema = z.object({
+  date: isoDate('date.invalid'),
+  customerId: z.string().trim().min(1, 'customer.required').max(40),
+  invoiceId: z.string().trim().min(1, 'invoice.required').max(40),
+  amount: decimalText(2, 'amount.invalid').refine((v) => /[1-9]/.test(v), 'amount.invalid'),
+  paymentMethod: z.enum(receiptMethods),
+  description: text(500).min(3, 'description.required'),
+});
+export type ReceiptInput = z.infer<typeof receiptSchema>;
+
+export const receiptListSchema = listQuerySchema.extend({
+  customerId: optionalId.catch(undefined),
+  invoiceId: optionalId.catch(undefined),
+  paymentMethod: listFilter(receiptMethods),
+  from: z.iso.date().optional().catch(undefined),
+  to: z.iso.date().optional().catch(undefined),
+});
+export type ReceiptListQuery = z.infer<typeof receiptListSchema>;
+
+// ---------------------------------------------------------------- reports (M6)
+
+/** The reports page (docs/UI_PLAN.md §3.8): one report at a time, each over a period. */
+export const reportKinds = ['invoices', 'credit', 'debit', 'receipts', 'vat'] as const;
+export type ReportKind = (typeof reportKinds)[number];
+
+export const reportQuerySchema = listQuerySchema.extend({
+  from: z.iso.date().optional().catch(undefined),
+  to: z.iso.date().optional().catch(undefined),
+  customerId: optionalId.catch(undefined),
+  noteType: listFilter(creditNoteTypes),
+  profile: listFilter(documentProfiles),
+});
+export type ReportQuery = z.infer<typeof reportQuerySchema>;
+
+// ---------------------------------------------------------------- support tickets (M6)
+
+/** Fits the API's 1 MB JSON body once base64-encoded. */
+export const SUPPORT_ATTACHMENT_MAX_BYTES = 700 * 1024;
+export const ticketStatuses = ['OPEN', 'CLOSED'] as const;
+export type TicketStatus = (typeof ticketStatuses)[number];
+
+/** A file sent as a data: URL inside the JSON body (the CSRF rule: JSON bodies only). */
+const attachmentSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  dataUrl: z.string().max(Math.ceil((SUPPORT_ATTACHMENT_MAX_BYTES * 4) / 3) + 100),
+});
+
+/** A new ticket (APEX P52: the description) or a reply; either may carry one attachment. */
+export const ticketMessageSchema = z.object({
+  body: text(5000).min(3, 'ticket.body'),
+  attachment: attachmentSchema.optional(),
+});
+export type TicketMessageInput = z.infer<typeof ticketMessageSchema>;
+
+export const ticketStatusSchema = z.object({ status: z.enum(ticketStatuses) });
+
+export const ticketListSchema = listQuerySchema.extend({
+  status: listFilter(ticketStatuses),
+});
+export type TicketListQuery = z.infer<typeof ticketListSchema>;
