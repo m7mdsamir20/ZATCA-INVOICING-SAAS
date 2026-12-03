@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, useContext, useId, useState, type ComponentProps, type SubmitEvent, type ReactNode } from 'react';
 import { ApiRequestError } from '@/lib/api.client';
+import { Select, type SelectOption } from './select';
 import { Button, cx } from './ui';
 
 /**
@@ -173,24 +174,30 @@ export function PasswordField({
   );
 }
 
+/** A labelled select in the app's own style (see ./select.tsx); never a browser <select>. */
 export function SelectField({
   name,
   label,
   hint,
   options,
   ...select
-}: Omit<ComponentProps<'select'>, 'name'> & { name: string; label: string; hint?: ReactNode; options: { value: string; label: string }[] }) {
+}: {
+  name: string;
+  label: string;
+  hint?: ReactNode;
+  options: SelectOption[];
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+}) {
   const { id, error, describedBy } = useField(name);
   return (
     <div>
       <Label htmlFor={id} label={label} />
-      <select id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={inputClass} {...select}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Select id={id} name={name} options={options} invalid={!!error} describedBy={describedBy} {...select} />
       <Message id={id} error={error} hint={hint} />
     </div>
   );

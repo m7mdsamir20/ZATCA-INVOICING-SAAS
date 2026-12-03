@@ -20,6 +20,9 @@ import { TaxRatesController } from './company/tax-rates.controller.js';
 import { UsersController } from './company/users.controller.js';
 import { CONFIG, type AppConfig } from './config.js';
 import { CompaniesController } from './platform/companies.controller.js';
+import { CustomersController } from './masterdata/customers.controller.js';
+import { ProjectsController } from './masterdata/projects.controller.js';
+import { PurchaseOrdersController } from './masterdata/purchase-orders.controller.js';
 import { CompaniesService } from './platform/companies.service.js';
 import { OnboardingService } from './zatca/onboarding.service.js';
 import { ZatcaController } from './zatca/zatca.controller.js';
@@ -50,6 +53,9 @@ export class AppModule {
         RolesController,
         UsersController,
         ZatcaController,
+        CustomersController,
+        ProjectsController,
+        PurchaseOrdersController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },

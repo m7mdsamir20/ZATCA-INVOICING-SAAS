@@ -54,13 +54,16 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branches    Branch[]
-  roles       Role[]
-  users       User[]
-  taxRates    TaxRate[]
-  bankAccount BankAccount?
-  logo        CompanyLogo?
-  egsUnits    EgsUnit[]
+  branches       Branch[]
+  roles          Role[]
+  users          User[]
+  taxRates       TaxRate[]
+  bankAccount    BankAccount?
+  logo           CompanyLogo?
+  egsUnits       EgsUnit[]
+  customers      Customer[]
+  projects       Project[]
+  purchaseOrders PurchaseOrder[]
 
   @@index([vatNumber])
 }
@@ -357,4 +360,81 @@ model AuditLog {
 
   @@index([tenantId, createdAt])
   @@index([actorId])
+}
+
+/// A customer (buyer) of the company (APEX P5, docs/UI_PLAN.md §3.5).
+model Customer {
+  id        String  @id @default(cuid())
+  tenantId  String
+  /// COMPANY | INDIVIDUAL
+  type      String  @db.VarChar(12)
+  nameAr    String  @db.VarChar(200)
+  nameEn    String  @db.VarChar(200)
+  /// 15 digits, starts and ends with 3. Required for companies (UI_PLAN §3.5).
+  vatNumber String? @db.VarChar(15)
+  crNumber  String? @db.VarChar(10)
+  otherId   String? @db.VarChar(40)
+  phone     String? @db.VarChar(30)
+  email     String? @db.VarChar(190)
+  website   String? @db.VarChar(190)
+
+  // National address
+  city           String  @db.VarChar(80)
+  cityEn         String? @db.VarChar(80)
+  region         String? @db.VarChar(80)
+  regionEn       String? @db.VarChar(80)
+  district       String? @db.VarChar(80)
+  street         String? @db.VarChar(120)
+  streetEn       String? @db.VarChar(120)
+  buildingNumber String? @db.VarChar(4)
+  postalCode     String? @db.VarChar(5)
+
+  notes String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  projects Project[]
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, nameAr])
+  @@index([tenantId, vatNumber])
+}
+
+/// A project of a customer (APEX P13). Invoices may reference one.
+model Project {
+  id         String @id @default(cuid())
+  tenantId   String
+  customerId String
+  name       String @db.VarChar(200)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  customer       Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([tenantId, customerId, name])
+  @@index([tenantId, createdAt])
+  @@index([customerId])
+}
+
+/// A customer's purchase order within a project (APEX P42). Invoices may reference one.
+model PurchaseOrder {
+  id        String @id @default(cuid())
+  tenantId  String
+  projectId String
+  number    String @db.VarChar(60)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, projectId, number])
+  @@index([tenantId, createdAt])
+  @@index([projectId])
 }

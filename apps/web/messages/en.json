@@ -96,7 +96,8 @@
       "beyondOwn": "You can't grant branches you don't have."
     },
     "vatNumber": {
-      "invalid": "VAT number is 15 digits, starting and ending with 3."
+      "invalid": "VAT number is 15 digits, starting and ending with 3.",
+      "required": "The VAT number is required for company customers."
     },
     "crNumber": {
       "invalid": "Commercial registration is 10 digits."
@@ -151,6 +152,18 @@
     "otp": {
       "invalid": "The code is 6 digits.",
       "required": "Enter the code from the Fatoora portal."
+    },
+    "customer": {
+      "required": "Choose the customer.",
+      "notFound": "Customer not found."
+    },
+    "project": {
+      "required": "Choose the project.",
+      "notFound": "Project not found.",
+      "taken": "This customer already has a project with this name."
+    },
+    "purchaseOrder": {
+      "taken": "This project already has a purchase order with this number."
     }
   },
   "auth": {
@@ -487,5 +500,74 @@
         "debit": "Simplified debit note"
       }
     }
+  },
+  "list": {
+    "search": "Search",
+    "all": "All",
+    "clear": "Clear search",
+    "range": "<r>{from}–{to}</r> of {total}",
+    "prev": "Previous",
+    "next": "Next",
+    "pages": "Pages",
+    "noResults": "Nothing matches. Try another search or clear the filters."
+  },
+  "customers": {
+    "title": "Customers",
+    "new": "New customer",
+    "create": "Add customer",
+    "edit": "Edit customer",
+    "empty": "No customers yet. Add your customers here to pick them on invoices.",
+    "searchHint": "Name, VAT number, mobile, CR number",
+    "type": "Type",
+    "types": {
+      "COMPANY": "Company",
+      "INDIVIDUAL": "Individual"
+    },
+    "name": "Name",
+    "nameAr": "Name (Arabic)",
+    "nameEn": "Name (English)",
+    "vatNumber": "VAT number",
+    "vatHint": "Required for companies: 15 digits, starting and ending with 3.",
+    "crNumber": "Commercial registration",
+    "otherId": "Other ID",
+    "phone": "Mobile",
+    "email": "Email",
+    "website": "Website",
+    "city": "City",
+    "createdAt": "Added on",
+    "notes": "Notes",
+    "identity": "Customer details",
+    "contact": "Contact",
+    "details": "Details",
+    "address": "National address",
+    "projects": "Customer's projects",
+    "noProjects": "This customer has no projects.",
+    "later": "The customer's invoices, receipts and statement will appear here with the invoicing milestone."
+  },
+  "projects": {
+    "title": "Projects",
+    "new": "New project",
+    "create": "Add project",
+    "edit": "Edit project",
+    "empty": "No projects yet. A project belongs to a customer and is picked on the invoice after the customer.",
+    "searchHint": "Project or customer name",
+    "name": "Project name",
+    "customer": "Customer",
+    "purchaseOrders": "Purchase orders",
+    "chooseCustomer": "Choose the customer",
+    "noCustomers": "Add a customer first from the Customers page."
+  },
+  "purchaseOrders": {
+    "title": "Purchase orders",
+    "new": "New purchase order",
+    "create": "Add purchase order",
+    "edit": "Edit purchase order",
+    "empty": "No purchase orders yet. A purchase order belongs to a project and is picked on the invoice after the project.",
+    "searchHint": "Order number, project or customer",
+    "number": "Purchase order number",
+    "project": "Project",
+    "customer": "Customer",
+    "chooseProject": "Choose the project",
+    "noProjects": "Add a project first from the Projects page."
   }
 }

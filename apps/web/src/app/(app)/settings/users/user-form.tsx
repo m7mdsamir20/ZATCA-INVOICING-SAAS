@@ -77,7 +77,7 @@ export function UserForm({ user, options, isSelf }: { user?: UserRow; options: U
             name="roleId"
             label={t('users.role')}
             value={roleId}
-            onChange={(e) => setRoleId(e.target.value)}
+            onValueChange={setRoleId}
             disabled={isSelf}
             options={options.roles.map((r) => ({ value: r.id, label: localName(r, locale) }))}
           />

@@ -14,6 +14,9 @@ export const TENANT_MODELS = new Set<string>([
   'BankAccount',
   'CompanyLogo',
   'EgsUnit',
+  'Customer',
+  'Project',
+  'PurchaseOrder',
   'AuditLog',
 ]);
 

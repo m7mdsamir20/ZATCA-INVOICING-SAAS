@@ -141,3 +141,62 @@ export interface TaxRate {
   createdAt: string;
   state: TaxRateState;
 }
+
+export type { Paged } from '@zatca/shared';
+
+export type CustomerType = 'COMPANY' | 'INDIVIDUAL';
+
+export interface CustomerRow {
+  id: string;
+  type: CustomerType;
+  nameAr: string;
+  nameEn: string;
+  vatNumber: string | null;
+  phone: string | null;
+  city: string;
+  cityEn: string | null;
+  createdAt: string;
+}
+
+export interface Customer extends CustomerRow {
+  crNumber: string | null;
+  otherId: string | null;
+  email: string | null;
+  website: string | null;
+  region: string | null;
+  regionEn: string | null;
+  district: string | null;
+  street: string | null;
+  streetEn: string | null;
+  buildingNumber: string | null;
+  postalCode: string | null;
+  notes: string | null;
+  projects: { id: string; name: string; _count: { purchaseOrders: number } }[];
+}
+
+export interface CustomerOption {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export interface ProjectRow {
+  id: string;
+  name: string;
+  createdAt: string;
+  customer: CustomerOption;
+  _count: { purchaseOrders: number };
+}
+
+export interface ProjectOption {
+  id: string;
+  name: string;
+  customer: CustomerOption;
+}
+
+export interface PurchaseOrderRow {
+  id: string;
+  number: string;
+  createdAt: string;
+  project: { id: string; name: string; customer: CustomerOption };
+}

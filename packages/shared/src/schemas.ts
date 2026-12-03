@@ -252,3 +252,67 @@ export const zatcaOnboardSchema = z.object({
     .or(z.literal('').transform(() => undefined)),
 });
 export type ZatcaOnboardInput = z.infer<typeof zatcaOnboardSchema>;
+
+// ---------------------------------------------------------------- lists
+
+/** Server-side paging and search for every list page (`?q=&page=`). */
+export const listQuerySchema = z.object({
+  q: z.string().trim().max(100).optional().transform((v) => (v ? v : undefined)),
+  page: z.coerce.number().int().min(1).max(100_000).catch(1).default(1),
+  pageSize: z.coerce.number().int().min(5).max(100).catch(25).default(25),
+});
+export type ListQuery = z.infer<typeof listQuerySchema>;
+
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+// ---------------------------------------------------------------- customers, projects, purchase orders
+
+export const customerTypes = ['COMPANY', 'INDIVIDUAL'] as const;
+export type CustomerType = (typeof customerTypes)[number];
+
+/** APEX P5 fields (docs/UI_PLAN.md §3.5). The VAT number is required for companies. */
+export const customerSchema = nationalAddressSchema
+  .extend({
+    type: z.enum(customerTypes),
+    nameAr: text(200).min(2),
+    nameEn: text(200).min(2),
+    vatNumber: vatNumberSchema.optional().or(z.literal('').transform(() => undefined)),
+    crNumber: crNumberSchema.optional().or(z.literal('').transform(() => undefined)),
+    otherId: optionalText(40),
+    phone: phoneSchema.optional().or(z.literal('').transform(() => undefined)),
+    email: optionalEmail,
+    website: optionalText(190),
+    notes: optionalText(2000),
+  })
+  .refine((v) => v.type !== 'COMPANY' || v.vatNumber, { path: ['vatNumber'], message: 'vatNumber.required' });
+export type CustomerInput = z.infer<typeof customerSchema>;
+
+export const customerListSchema = listQuerySchema.extend({
+  type: z.enum(customerTypes).optional().catch(undefined),
+});
+
+export const projectSchema = z.object({
+  name: text(200).min(2),
+  customerId: z.string().trim().min(1, 'customer.required').max(40),
+});
+export type ProjectInput = z.infer<typeof projectSchema>;
+
+export const projectListSchema = listQuerySchema.extend({
+  customerId: z.string().trim().max(40).optional().catch(undefined).transform((v) => (v ? v : undefined)),
+});
+
+export const purchaseOrderSchema = z.object({
+  number: text(60).min(1),
+  projectId: z.string().trim().min(1, 'project.required').max(40),
+});
+export type PurchaseOrderInput = z.infer<typeof purchaseOrderSchema>;
+
+export const purchaseOrderListSchema = listQuerySchema.extend({
+  projectId: z.string().trim().max(40).optional().catch(undefined).transform((v) => (v ? v : undefined)),
+  customerId: z.string().trim().max(40).optional().catch(undefined).transform((v) => (v ? v : undefined)),
+});
